@@ -1,0 +1,80 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Waves, Layers, Mountain, Building2, Route, Trees, Plus, Minus, RotateCw,
+  RotateCcw, Scan, FlaskConical, Mouse, ChevronDown } from 'lucide-react'
+import { layers } from './fixture.js'
+import './style.css'
+
+const icons = [Mountain, Building2, Route, Trees]
+const actions = [
+  ['Zoom in', Plus, scene => scene.zoom(1.25)],
+  ['Zoom out', Minus, scene => scene.zoom(0.8)],
+  ['Orbit left', RotateCcw, scene => scene.orbit(-Math.PI/8)],
+  ['Orbit right', RotateCw, scene => scene.orbit(Math.PI/8)],
+  ['Reset view', Scan, scene => scene.reset()]
+]
+
+function App() {
+  const canvas = useRef(null)
+  const scene = useRef(null)
+  const [status,setStatus] = useState('loading')
+  const [open,setOpen] = useState(window.innerWidth > 760)
+  useEffect(() => {
+    let active = true
+    const element = canvas.current
+    const lost = () => setStatus('error')
+    element.addEventListener('webglcontextlost',lost)
+    import('./scene.js').then(({createScene}) => {
+      if (!active) return
+      scene.current = createScene(canvas.current)
+      setStatus('ready')
+    }).catch(error => {
+      console.error(error)
+      if (active) setStatus('error')
+    })
+    return () => {
+      active = false
+      element.removeEventListener('webglcontextlost',lost)
+      scene.current?.dispose()
+    }
+  }, [])
+
+  return <>
+    <header>
+      <strong><Waves size={30}/> FloodTwin <small>IITR</small></strong>
+      <span className="badge"><FlaskConical size={15}/> Synthetic example</span>
+    </header>
+    <main>
+      <aside className={open ? 'expanded' : ''}>
+        <button className="heading" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Layers size={19}/> Scene layers <ChevronDown size={17}/>
+        </button>
+        {open && <section>
+          {layers.map((name,i) => {
+            const Icon = icons[i]
+            return <label key={name}>
+              <Icon size={19}/>{name}
+              <input type="checkbox" defaultChecked={scene.current?.isVisible(name) ?? true}
+                disabled={status !== 'ready'}
+                onChange={e => scene.current.visible(name,e.target.checked)}/>
+            </label>
+          })}
+          <p>Illustrative geometry in local metres. No surveyed data or simulation results.</p>
+        </section>}
+      </aside>
+      <article>
+        <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Use arrow keys to pan."
+        />
+        {status !== 'ready' && <div role="status">{status === 'loading' ? 'Loading scene…' :
+          '3D view unavailable. Enable WebGL 2 or try another browser, then reload.'}</div>}
+        <nav aria-label="Camera">
+          {actions.map(([name,Icon,run]) =>
+            <button key={name} title={name} aria-label={name} disabled={status !== 'ready'}
+              onClick={() => run(scene.current)}><Icon size={20}/></button>)}
+        </nav>
+      </article>
+    </main>
+    <footer><Mouse size={16}/> Drag to orbit · Right-drag or use arrow keys to pan · Scroll to zoom</footer>
+  </>
+}
+createRoot(document.getElementById('root')).render(<App/>)

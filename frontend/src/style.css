@@ -1,0 +1,46 @@
+* { box-sizing: border-box }
+body { font: 15px "Segoe UI", sans-serif; color: #143936; background: #e4edea }
+#root { height: 100dvh; display: grid; grid-template-rows: auto 1fr auto }
+header, strong, small, .badge, label, button, footer { display: flex; align-items: center; gap: 10px }
+header { background: #fff; padding: 18px 3%; justify-content: space-between; border-bottom: 1px solid #ceded9 }
+strong { font-size: 23px; letter-spacing: -1px }
+strong svg, label svg { color: #00786e }
+small { letter-spacing: 1px; font-size: 12px; border-left: 1px solid #ceded9; padding-left: 10px }
+.badge { padding: 7px 12px; border-radius: 30px; color: #785113; background: #fff2ce; font-size: 13px; font-weight: 600 }
+main { display: flex; min-height: 0; position: relative;
+  background: radial-gradient(#9ab7b354 1px, transparent 1px) 0 0/22px 22px, radial-gradient(ellipse,#f9fcf9,#dce9e6) }
+article { position: relative; flex: 1; min-width: 0; margin-right: 60px }
+canvas { width: 100%; height: 100%; display: block }
+aside, nav { background: white; border-radius: 15px; box-shadow: 0 5px 22px #123c3614; border: 1px solid #ceded9 }
+aside { align-self: flex-start; width: 232px; margin: 24px 0 0 24px; max-height: calc(100% - 36px); overflow: auto }
+button { cursor: pointer; color: inherit; border: none; background: transparent; justify-content: center; padding: 12px; border-radius: 10px }
+button:hover { background: #e7f6f1 }
+:focus-visible { outline: 3px solid #00786e; outline-offset: -3px }
+.heading { font: 600 16px "Segoe UI",sans-serif; width: 100%; padding: 18px }
+.heading svg:last-child, input { margin-left: auto }
+.expanded .heading svg:last-child { transform: rotate(180deg) }
+section { padding: 0 18px }
+label, p { border-top: 1px solid #e6eeeb; padding: 14px 0 }
+label, input { cursor: pointer }
+input { appearance: none; background: #657678; width: 36px; padding: 3px; border-radius: 22px; margin-right: 0 }
+input::before { content: ""; display: block; background: white; width: 14px; height: 14px; border-radius: 50% }
+input:checked { background: #00786e }
+input:checked::before { transform: translateX(16px) }
+input:focus-visible { outline-offset: 2px }
+p, footer { margin: 0; color: #45635e; font-size: 13px; line-height: 1.55 }
+nav { position: absolute; top: 50%; right: -42px; transform: translateY(-50%); padding: 4px; max-height: 95%; overflow: auto }
+[role=status] { position: absolute; top: 45%; left: 10%; width: 80%; text-align: center }
+footer { justify-content: center; padding: 12px; text-align: center }
+@media(max-width: 760px) {
+  header { padding: 14px 10px }
+  strong { font-size: 18px; gap: 5px }
+  small { display:none }
+  .badge { font-size: 12px; padding: 6px; gap: 4px }
+  aside { position:absolute; z-index:1; margin:12px; width: 205px }
+  .heading { padding: 12px }
+  article { margin: 0 0 60px }
+  nav { display:flex; top:auto; bottom:-55px; right:50%; transform: translateX(50%) }
+  footer { display:block; font-size:0 }
+  footer::after { content:"Drag to orbit · Pinch to zoom · Two fingers to pan"; font-size:12px }
+  footer svg { display:none }
+}
