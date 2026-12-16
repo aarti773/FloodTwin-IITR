@@ -1,5 +1,29 @@
 # Frontend
 
-Reserved for the FloodTwin user-facing application.
+The [15 December planning review](https://github.com/harshjang/FloodTwin-IITR/pull/10#pullrequestreview-6344538611) assigns this workstream the browser scene, camera, layers and display of supplied results. [PR #6](https://github.com/harshjang/FloodTwin-IITR/pull/6) owns the initial surface-water accumulation and drainage prototype.
 
-Before selecting a framework or adding UI code, document the agreed user workflows, map / scene requirements, accessibility expectations, deployment constraints, and API contracts. Keep presentation separate from scientific processing and preserve units, CRS, time, provenance, and uncertainty in displayed results.
+## First local preview
+
+The following are proposed acceptance criteria for the prototype. The scene starts with a deterministic synthetic layout. Keep a visible **Synthetic example** label throughout navigation. Use generic shapes without real campus names, coordinates or flood values.
+
+1. Open the preview and see the whole example area. Show loading progress or a clear error if the scene cannot start.
+2. Orbit, pan and zoom using a mouse or touch. Provide keyboard-accessible controls and a reset action that restores the opening view.
+3. As terrain, buildings and roads are introduced, allow each layer to be hidden independently. Keep the camera position unchanged and show the active layers and units.
+
+Use labelled controls with visible keyboard focus. Communicate layer state with text or checkboxes as well as colour. Keep the scene and controls usable on narrow screens. Explain how to recover if the browser cannot initialise 3D rendering.
+
+## Data and integration
+
+The first preview reads local fixtures and requires no remote API or credentials. Document the fixture origin, axis directions and units alongside the geometry. Keep coordinate conversion separate from rendering. Confirm a single study boundary with maintainers before using campus inputs and follow the [data requirements](../data/README.md).
+
+No simulation schema has been agreed. Before connecting results, coordinate with the PR #6 contributor on spatial alignment, units, time and scenario identifiers, missing values, provenance and limitations. Record the agreement and a sample payload before implementing an adapter. Report incompatible data explicitly. Missing results must never appear as zero flood depth.
+
+Distinguish synthetic fixtures, sourced geometry, assumed geometry and simulated results in the interface. Do not present outputs as calibrated depths or operational forecasts.
+
+## Validation and deployment
+
+- Reload the fixture and compare object counts, coordinates and initial camera framing. Check known distances and shared landmarks across layers.
+- Exercise navigation and reset with pointer and keyboard. Toggle each available layer twice and verify that other layers stay unchanged.
+- Check narrow and desktop layouts, loading failures and unavailable 3D rendering. Record browser, device, viewport, fixture size, load time and frame rate during navigation.
+
+Start with a local browser preview. Hosting, supported browsers, performance targets and the frontend stack remain open. Record proposed architecture decisions using the [decision template](../docs/decisions/0000-template.md) before treating them as approved. Only publish cleared assets and data.
