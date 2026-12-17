@@ -16,8 +16,10 @@ try {
   for (const layer of ['Terrain','Buildings','Roads','Trees']) {
     const toggle = page.getByRole('checkbox',{name:layer})
     await toggle.click()
+    if (layer==='Terrain') await expect(page.getByText('Synthetic elevation')).toHaveCount(0)
     expect((await snapshot()).equals(start)).toBe(false)
     await toggle.click()
+    if (layer==='Terrain') await expect(page.getByText('Synthetic elevation')).toBeVisible()
     expect((await snapshot()).equals(start)).toBe(true)
   }
   for (const name of ['Zoom in','Zoom out','Orbit left','Orbit right']) {
@@ -37,6 +39,8 @@ try {
   const picker = page.getByLabel('Inspect building')
   await expect(picker).toHaveValue('3')
   await expect(page.getByText('Building 4 · Synthetic')).toBeVisible()
+  await expect(page.getByText('Centre from SW · 138 m east · 147 m north')).toBeVisible()
+  await expect(page.getByText('Ground elevation · 7 m')).toBeVisible()
   await page.getByRole('checkbox',{name:'Buildings'}).click()
   await expect(picker).toBeDisabled()
   await expect(picker).toHaveValue('')

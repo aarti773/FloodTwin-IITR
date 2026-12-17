@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Waves, Layers, Mountain, Building2, Route, Trees, Plus, Minus, RotateCw,
   RotateCcw, Scan, FlaskConical, Mouse, ChevronDown } from 'lucide-react'
-import { blocks, layers } from './fixture.js'
+import { blocks, layers, width, depth, elevation, elevationColors } from './fixture.js'
+import { toPlan } from './geometry.js'
 import './style.css'
 
 const icons = [Mountain, Building2, Route, Trees]
@@ -20,7 +21,9 @@ function App() {
   const [status,setStatus] = useState('loading')
   const [selected,setSelected] = useState(null)
   const [buildingsVisible,setBuildingsVisible] = useState(true)
+  const [terrainVisible,setTerrainVisible] = useState(true)
   const ready = status === 'ready'
+  const centre = selected===null ? null : toPlan({width,depth},blocks[selected][0],0,blocks[selected][1])
   const [open,setOpen] = useState(window.innerWidth > 760)
   useEffect(() => {
     let active = true
@@ -62,9 +65,15 @@ function App() {
                 onChange={e => {
                   scene.current.visible(name,e.target.checked)
                   if (name==='Buildings') setBuildingsVisible(e.target.checked)
+                  if (name==='Terrain') setTerrainVisible(e.target.checked)
                 }}/>
             </label>
           })}
+          {terrainVisible && <div className="elevation">
+            Synthetic elevation
+            <div style={{background:'linear-gradient(to right,'+elevationColors.join(',')+')'}}/>
+            <div><span>0 m</span><span>6 m</span><span>12 m</span></div>
+          </div>}
           <select aria-label="Inspect building" disabled={!ready || !buildingsVisible}
             value={selected ?? ''} onChange={e => {
               scene.current.select(e.target.value==='' ? null : Number(e.target.value))
@@ -87,6 +96,8 @@ function App() {
         {ready && selected!==null && <div className="details" aria-live="polite">
           <b>Building {selected+1} · Synthetic</b>
           <span>Footprint {blocks[selected][2]} × {blocks[selected][3]} m · Walls {blocks[selected][4]} m</span>
+          <span>Centre from SW · {centre[0]} m east · {centre[1]} m north</span>
+          <span>Ground elevation · {elevation(blocks[selected][0],blocks[selected][1])} m</span>
           <button aria-label="Clear selection" onClick={() => scene.current.select(null)}>×</button>
         </div>}
         {status !== 'ready' && <div role="status">{status === 'loading' ? 'Loading scene…' :

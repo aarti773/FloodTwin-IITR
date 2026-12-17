@@ -1,7 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blocks, roads, makeTrees} from '../src/fixture.js'
+import {blocks, roads, makeTrees, elevation} from '../src/fixture.js'
+import { Group } from 'three'
+import { surface } from '../src/terrain.js'
 import {addBuilding, hipRoof} from '../src/buildings.js'
+
+test('synthetic terraces span 0–12 metres and support level foundations', () => {
+  assert.equal(elevation(-145,-95),12)
+  assert.equal(elevation(145,95),0)
+  for (const [x,z,w,d] of blocks) {
+    for (const dx of [-1,1]) {
+      for (const dz of [-1,1]) {
+        assert.equal(elevation(x+dx*(w/2+1),z+dz*(d/2+1)),elevation(x,z))
+      }
+    }
+  }
+  for (const [x,z] of makeTrees()) assert.ok(elevation(x,z)>=0 && elevation(x,z)<=12)
+})
+
+test('road vertices follow the ground with a 28 cm surface offset', () => {
+  const group = new Group()
+  for (const [x,z,w,d] of roads) {
+    surface(group,x,z,w,d,0.08,0.28,'#667378')
+    const mesh = group.children.at(-1)
+    const p = mesh.geometry.attributes.position
+    for (let i=0; i<p.count; i++) {
+      const height = elevation(x+p.getX(i),z+p.getZ(i))
+      const offset = mesh.geometry.attributes.normal.getY(i)>0 ? 0.28 : 0.08
+      if (Math.abs(mesh.geometry.attributes.normal.getY(i))>0.9) {
+        assert.ok(Math.abs(p.getY(i)-height-offset)<0.00001)
+      }
+    }
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+  }
+})
 
 test('building details stay above ground and entrances clear neighbouring walls', () => {
   const roof = hipRoof()

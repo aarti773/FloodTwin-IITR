@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { blocks, roads, makeTrees, layers } from './fixture.js'
+import { blocks, roads, makeTrees, layers, width, depth, elevation } from './fixture.js'
 import { addBuilding, hipRoof } from './buildings.js'
+import { surface } from './terrain.js'
 
 function populate(scene) {
   const groups = Object.fromEntries(layers.map(name => [name, new T.Group()]))
@@ -15,17 +16,22 @@ function populate(scene) {
     const key = layer + color
     if (!batches.has(key)) batches.set(key, { layer, color, geometry, matrices: [], ids: [] })
     if (layer === 'Buildings') batches.get(key).ids.push(buildingId)
-    batches.get(key).matrices.push(new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z))
+    const [cx,cz] = layer==='Buildings' ? blocks[buildingId] : [x,z]
+    batches.get(key).matrices.push(new T.Matrix4().makeScale(w,h,d).setPosition(x,y+elevation(cx,cz),z))
   }
 
-  shape('Terrain', '#879d85', 0,-4,0, 290,7,190)
-  shape('Terrain', '#acc88d', 0,-0.5,0, 290,1,190)
+  surface(groups.Terrain,0,0,width,depth,-5,0)
   for (const [x,z,w,d] of roads) {
-    shape('Roads', '#ece7d7', x,0.08,z, w+3,0.16,d+3)
-    shape('Roads', '#667378', x,0.18,z, w,0.2,d)
+    const kerbWidth = Math.min(w+3,width-2*Math.abs(x))
+    const kerbDepth = Math.min(d+3,depth-2*Math.abs(z))
+    surface(groups.Roads,x,z,kerbWidth,kerbDepth,0,0.16,'#ece7d7')
+    surface(groups.Roads,x,z,w,d,0.08,0.28,'#667378')
   }
-  for (let x=-140; x<143; x+=8) {
-    if (Math.abs(Math.abs(x)-49)>6) shape('Roads','#fff3cf',x,0.31,0,4,0.08,0.4)
+  const [cx,cz,length] = roads[0]
+  for (let x=cx-length/2+5; x+2<=cx+length/2; x+=8) {
+    const junction = roads.some(([rx,rz,w,d]) =>
+      d>w && Math.abs(x-rx)<=w/2+2 && Math.abs(cz-rz)<=d/2)
+    if (!junction) surface(groups.Roads,x,cz,4,0.4,0.27,0.35,'#fff3cf')
   }
   const roof = hipRoof()
   blocks.forEach((block,index) => {
@@ -164,7 +170,7 @@ export function createScene(canvas,onSelect) {
         if (!object.isMesh) return
         object.geometry.dispose()
         object.material.dispose()
-        object.dispose()
+        object.dispose?.()
       })
       sun.shadow.dispose()
       renderer.dispose()

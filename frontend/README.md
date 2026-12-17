@@ -18,6 +18,12 @@ Use labelled controls with visible keyboard focus. Communicate layer state with 
 
 ## Data and integration
 
+`src/site.json` is an invented rectangular plan for this preview. Coordinates start at the southwest corner. Building rows contain centre east, centre north, width, depth and wall height in metres. Road rows omit height. The first road is the marked east-west avenue. Trees are generated separately for this layout.
+
+`src/geometry.js` checks units and footprint bounds before rendering. It maps east, north and elevation to scene coordinates `(east - width/2, elevation, depth/2 - north)`. The inspector reverses that conversion. One scene unit represents one metre. This format is internal to the preview.
+
+The synthetic surface uses an arbitrary zero with no geographic CRS or vertical datum. Smooth ramps in `src/fixture.js` create 0–12 m terraces tailored to these building footprints. The terrain mesh samples them at 1 m spacing. Buildings and trees use the same function at their centres. Roads follow the surface with a 0.28 m visual offset. Colours show ground elevation only. All heights are invented for rendering tests.
+
 The first preview reads local fixtures and requires no remote API or credentials. Document the fixture origin, axis directions and units alongside the geometry. Keep coordinate conversion separate from rendering. Confirm a single study boundary with maintainers before using campus inputs and follow the [data requirements](../data/README.md).
 
 No simulation schema has been agreed. Before connecting results, coordinate with the PR #6 contributor on spatial alignment, units, time and scenario identifiers, missing values, provenance and limitations. Record the agreement and a sample payload before implementing an adapter. Report incompatible data explicitly. Missing results must never appear as zero flood depth.
