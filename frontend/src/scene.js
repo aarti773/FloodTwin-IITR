@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { blocks, roads, makeTrees, layers, width, depth, elevation } from './fixture.js'
+import { blocks, roads, paths, crossings, makeTrees, layers, width, depth, elevation } from './fixture.js'
 import { addBuilding, hipRoof } from './buildings.js'
-import { surface } from './terrain.js'
+import { surface, batchSurfaces } from './terrain.js'
 
 function populate(scene) {
   const groups = Object.fromEntries(layers.map(name => [name, new T.Group()]))
@@ -31,17 +31,31 @@ function populate(scene) {
   for (let x=cx-length/2+5; x+2<=cx+length/2; x+=8) {
     const junction = roads.some(([rx,rz,w,d]) =>
       d>w && Math.abs(x-rx)<=w/2+2 && Math.abs(cz-rz)<=d/2)
-    if (!junction) surface(groups.Roads,x,cz,4,0.4,0.27,0.35,'#fff3cf')
+    if (!junction && crossings.every(cx => Math.abs(x-cx)>4)) {
+      surface(groups.Roads,x,cz,4,0.4,0.27,0.35,'#fff3cf')
+    }
   }
+  for (const [x,z,w,d] of paths) {
+    surface(groups.Paths,x,z,w,d,0,0.19,'#f2d6ab')
+  }
+  for (const x of crossings) {
+    for (let z=-5; z<=5; z+=1.25) {
+      surface(groups.Roads,x,z,3.6,0.65,0.27,0.35,'#fffdf1')
+    }
+  }
+  batchSurfaces(groups.Roads)
+  batchSurfaces(groups.Paths)
   const roof = hipRoof()
   blocks.forEach((block,index) => {
     buildingId = index
     addBuilding(shape,roof,block)
   })
   makeTrees().forEach(([x,z],i) => {
-    const size = 2.3 + (i*7%11)/10
+    const size = 2.1 + (i*7%11)/10
     shape('Trees','#695540',x,2,z,0.8,4,0.8)
-    shape('Trees',['#428065','#65934e','#34745d'][i%3],x,5,z,size,size*1.35,size,crown)
+    const foliage = ['#307458','#7caa48','#286553','#5a953f'][i%4]
+    shape('Trees',foliage,x,5,z,size,size*(i%3===0 ? 1.7 : 1.1),size,crown)
+    if (i%3!==0) shape('Trees',foliage,x+0.9,6.5,z-0.5,size*0.8,size*0.85,size*0.8,crown)
   })
   for (const {layer,geometry,color,matrices,ids} of batches.values()) {
     const mesh = new T.InstancedMesh(geometry,new T.MeshStandardMaterial({color,flatShading:true}),matrices.length)
@@ -142,11 +156,23 @@ export function createScene(canvas,onSelect) {
   })
   observer.observe(canvas)
   return {
-    isVisible(name) { return groups[name].visible },
     select, preset,
-    visible(name,value) {
-      groups[name].visible = value
-      if (name==='Buildings' && !value) select(null)
+    applyLayers(settings) {
+      const hidingBuildings = groups.Buildings.visible && !settings.Buildings.visible
+      for (const name of layers) {
+        const {visible,opacity} = settings[name]
+        groups[name].visible = visible
+        for (const mesh of groups[name].children) {
+          const material = mesh.material
+          if (material.opacity===opacity/100) continue
+          material.opacity = opacity/100
+          material.transparent = opacity<100
+          material.depthWrite = !material.transparent
+          material.needsUpdate = true
+          mesh.castShadow = opacity===100 && (name==='Buildings' || name==='Trees')
+        }
+      }
+      if (hidingBuildings) select(null)
       else draw()
     },
     reset() { stop(); controls.reset(); draw() },

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Waves, Layers, Mountain, Building2, Route, Trees, Plus, Minus, RotateCw,
-  RotateCcw, Scan, FlaskConical, Mouse, ChevronDown } from 'lucide-react'
+  RotateCcw, Scan, FlaskConical, Mouse, ChevronDown, Footprints } from 'lucide-react'
 import { blocks, layers, width, depth, elevation, elevationColors } from './fixture.js'
 import { toPlan } from './geometry.js'
 import './style.css'
 
-const icons = [Mountain, Building2, Route, Trees]
+const icons = [Mountain, Building2, Route, Footprints, Trees]
+const defaults = Object.fromEntries(layers.map(name => [name,{visible:true,opacity:100}]))
 const actions = [
   ['Zoom in', Plus, scene => scene.zoom(1.25)],
   ['Zoom out', Minus, scene => scene.zoom(0.8)],
@@ -20,8 +21,12 @@ function App() {
   const scene = useRef(null)
   const [status,setStatus] = useState('loading')
   const [selected,setSelected] = useState(null)
-  const [buildingsVisible,setBuildingsVisible] = useState(true)
-  const [terrainVisible,setTerrainVisible] = useState(true)
+  const [settings,setSettings] = useState(defaults)
+  const count = layers.filter(name => settings[name].visible).length
+  function applyLayers(next) {
+    scene.current.applyLayers(next)
+    setSettings(next)
+  }
   const ready = status === 'ready'
   const centre = selected===null ? null : toPlan({width,depth},blocks[selected][0],0,blocks[selected][1])
   const [open,setOpen] = useState(window.innerWidth > 760)
@@ -56,25 +61,34 @@ function App() {
           <Layers size={19}/> Scene layers <ChevronDown size={17}/>
         </button>
         {open && <section>
+          <div className="layer-summary">
+            <span>{count} of {layers.length} visible</span>
+            <button disabled={!ready} onClick={() => applyLayers(defaults)}>Reset layers</button>
+          </div>
           {layers.map((name,i) => {
             const Icon = icons[i]
-            return <label key={name}>
-              <Icon size={19}/>{name}
-              <input type="checkbox" defaultChecked={scene.current?.isVisible(name) ?? true}
-                disabled={status !== 'ready'}
-                onChange={e => {
-                  scene.current.visible(name,e.target.checked)
-                  if (name==='Buildings') setBuildingsVisible(e.target.checked)
-                  if (name==='Terrain') setTerrainVisible(e.target.checked)
-                }}/>
-            </label>
+            const {visible,opacity} = settings[name]
+            const update = change => applyLayers({...settings,[name]:{visible,opacity,...change}})
+            return <div key={name}>
+              <label>
+                <Icon size={18}/>{name}
+                <input type="checkbox" checked={visible} disabled={!ready}
+                  onChange={e => update({visible:e.target.checked})}/>
+              </label>
+              <div className="opacity">
+                <input type="range" min="10" max="100" step="5" value={opacity}
+                  aria-label={name+' opacity'} aria-valuetext={opacity+'%'}
+                  disabled={!ready || !visible} onChange={e => update({opacity:e.target.valueAsNumber})}/>
+                <span>{visible ? opacity+'%' : 'Off'}</span>
+              </div>
+            </div>
           })}
-          {terrainVisible && <div className="elevation">
+          {settings.Terrain.visible && <div className="elevation">
             Synthetic elevation
             <div style={{background:'linear-gradient(to right,'+elevationColors.join(',')+')'}}/>
-            <div><span>0 m</span><span>6 m</span><span>12 m</span></div>
+            <div><span>Low · 0 m</span><span>6 m</span><span>12 m · High</span></div>
           </div>}
-          <select aria-label="Inspect building" disabled={!ready || !buildingsVisible}
+          <select aria-label="Inspect building" disabled={!ready || !settings.Buildings.visible}
             value={selected ?? ''} onChange={e => {
               scene.current.select(e.target.value==='' ? null : Number(e.target.value))
               if (window.innerWidth<=760) setOpen(false)
@@ -82,13 +96,14 @@ function App() {
             <option value="">Inspect a building</option>
             {blocks.map((_,i) => <option key={i} value={i}>Building {i+1}</option>)}
           </select>
-          <p>Illustrative geometry in local metres. No surveyed data or simulation results.</p>
+          <p>Synthetic site in metres. No survey or flood results.</p>
         </section>}
       </aside>
       <article>
         <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Use arrow keys to pan."
           onKeyDown={e => { if (e.key==='Escape') scene.current?.select(null) }}
         />
+        {ready && count===0 && <button className="empty" onClick={() => applyLayers(defaults)}>Show all layers</button>}
         {ready && <div className="views">
           <button onClick={() => scene.current.preset(false)}>3D view</button>
           <button onClick={() => scene.current.preset(true)}>Top view</button>

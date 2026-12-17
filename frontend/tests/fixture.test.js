@@ -1,9 +1,34 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blocks, roads, makeTrees, elevation} from '../src/fixture.js'
+import {blocks, roads, makeTrees, elevation, entranceRoutes, crossings, paths} from '../src/fixture.js'
 import { Group } from 'three'
 import { surface } from '../src/terrain.js'
 import {addBuilding, hipRoof} from '../src/buildings.js'
+
+test('each door connects to a roadside kerb without crossing another building', () => {
+  assert.equal(entranceRoutes.length,blocks.length)
+  entranceRoutes.forEach((route,i) => {
+    const [cx,cz,,depth] = blocks[i]
+    assert.deepEqual(route[0],[cx,cz+depth/2])
+    const [x,z] = route.at(-1)
+    assert.ok(roads.some(([rx,rz,w,d]) =>
+      Math.abs(x-rx)<=w/2+1.5 && Math.abs(z-rz)<=d/2+1.5))
+  })
+  for (const [x,z,w,d] of paths) {
+    for (const [cx,cz,bw,bd] of blocks) {
+      const atDoor = x===cx && Math.abs(z-d/2+1.2-(cz+bd/2))<1e-6
+      assert.ok(atDoor || Math.abs(x-cx)>=(bw+w)/2 || Math.abs(z-cz)>=(bd+d)/2)
+    }
+  }
+})
+
+test('crossings meet paths on both sides of the avenue', () => {
+  for (const x of crossings) {
+    for (const z of [-6,6]) {
+      assert.ok(paths.some(([px,pz,w,d]) => Math.abs(x-px)<=w/2 && Math.abs(z-pz)<=d/2))
+    }
+  }
+})
 
 test('synthetic terraces span 0–12 metres and support level foundations', () => {
   assert.equal(elevation(-145,-95),12)
@@ -59,7 +84,7 @@ test('trees are repeatable and clear of buildings and roads', () => {
   const trees = makeTrees()
   assert.deepEqual(trees, makeTrees())
   for (const [x,z] of trees) {
-    for (const [cx,cz,w,d] of [...blocks,...roads]) {
+    for (const [cx,cz,w,d] of [...blocks,...roads,...paths]) {
       assert.ok(Math.abs(x-cx)>w/2 || Math.abs(z-cz)>d/2)
     }
   }

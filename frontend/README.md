@@ -32,6 +32,10 @@ Distinguish synthetic fixtures, sourced geometry, assumed geometry and simulated
 
 ## Validation and deployment
 
+Each layer has a visibility switch and an opacity slider (10–100%). Hiding a layer retains its opacity. **Reset layers** restores full visibility and opacity without moving the camera. Translucent buildings and trees stop casting shadows to reveal the ground. The elevation legend represents the original colours at full opacity.
+
+Use **Top view** to inspect the synthetic pedestrian layout. **Paths** shows entrance walks and courtyard connections. **Roads** includes the three painted crossings. Paths are 2.4 m wide and follow the synthetic surface. Their bends and tree positions are specific to this fixture. They provide no evidence of real access or evacuation routes.
+
 - Reload the fixture and compare object counts, coordinates and initial camera framing. Check known distances and shared landmarks across layers.
 - Exercise navigation and reset with pointer and keyboard. Toggle each available layer twice and verify that other layers stay unchanged.
 - Check narrow and desktop layouts, loading failures and unavailable 3D rendering. Record browser, device, viewport, fixture size, load time and frame rate during navigation.

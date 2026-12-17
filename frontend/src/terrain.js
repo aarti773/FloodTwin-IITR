@@ -1,5 +1,25 @@
 import { BoxGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three'
 import { elevation, elevationColors } from './fixture.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+
+// Combine static paving and paint by colour while keeping layers independent.
+export function batchSurfaces(group) {
+  const batches = new Map()
+  for (const mesh of group.children) {
+    const key = mesh.material.color.getHex()
+    const geometry = mesh.geometry.translate(mesh.position.x,0,mesh.position.z)
+    if (!batches.has(key)) batches.set(key,[])
+    batches.get(key).push(geometry)
+    mesh.material.dispose()
+  }
+  group.clear()
+  for (const [color,parts] of batches) {
+    const mesh = new Mesh(mergeGeometries(parts),new MeshStandardMaterial({color}))
+    mesh.receiveShadow = true
+    group.add(mesh)
+    for (const part of parts) part.dispose()
+  }
+}
 
 // Sample the same height function for the ground, kerbs, asphalt and markings.
 export function surface(group, x,z,w,d, bottom,top, color) {
