@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Waves, Layers, Mountain, Building2, Route, Trees, Plus, Minus, RotateCw,
   RotateCcw, Scan, FlaskConical, Mouse, ChevronDown } from 'lucide-react'
-import { layers } from './fixture.js'
+import { blocks, layers } from './fixture.js'
 import './style.css'
 
 const icons = [Mountain, Building2, Route, Trees]
@@ -18,6 +18,9 @@ function App() {
   const canvas = useRef(null)
   const scene = useRef(null)
   const [status,setStatus] = useState('loading')
+  const [selected,setSelected] = useState(null)
+  const [buildingsVisible,setBuildingsVisible] = useState(true)
+  const ready = status === 'ready'
   const [open,setOpen] = useState(window.innerWidth > 760)
   useEffect(() => {
     let active = true
@@ -26,7 +29,7 @@ function App() {
     element.addEventListener('webglcontextlost',lost)
     import('./scene.js').then(({createScene}) => {
       if (!active) return
-      scene.current = createScene(canvas.current)
+      scene.current = createScene(canvas.current,setSelected)
       setStatus('ready')
     }).catch(error => {
       console.error(error)
@@ -56,15 +59,36 @@ function App() {
               <Icon size={19}/>{name}
               <input type="checkbox" defaultChecked={scene.current?.isVisible(name) ?? true}
                 disabled={status !== 'ready'}
-                onChange={e => scene.current.visible(name,e.target.checked)}/>
+                onChange={e => {
+                  scene.current.visible(name,e.target.checked)
+                  if (name==='Buildings') setBuildingsVisible(e.target.checked)
+                }}/>
             </label>
           })}
+          <select aria-label="Inspect building" disabled={!ready || !buildingsVisible}
+            value={selected ?? ''} onChange={e => {
+              scene.current.select(e.target.value==='' ? null : Number(e.target.value))
+              if (window.innerWidth<=760) setOpen(false)
+            }}>
+            <option value="">Inspect a building</option>
+            {blocks.map((_,i) => <option key={i} value={i}>Building {i+1}</option>)}
+          </select>
           <p>Illustrative geometry in local metres. No surveyed data or simulation results.</p>
         </section>}
       </aside>
       <article>
         <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Use arrow keys to pan."
+          onKeyDown={e => { if (e.key==='Escape') scene.current?.select(null) }}
         />
+        {ready && <div className="views">
+          <button onClick={() => scene.current.preset(false)}>3D view</button>
+          <button onClick={() => scene.current.preset(true)}>Top view</button>
+        </div>}
+        {ready && selected!==null && <div className="details" aria-live="polite">
+          <b>Building {selected+1} · Synthetic</b>
+          <span>Footprint {blocks[selected][2]} × {blocks[selected][3]} m · Walls {blocks[selected][4]} m</span>
+          <button aria-label="Clear selection" onClick={() => scene.current.select(null)}>×</button>
+        </div>}
         {status !== 'ready' && <div role="status">{status === 'loading' ? 'Loading scene…' :
           '3D view unavailable. Enable WebGL 2 or try another browser, then reload.'}</div>}
         <nav aria-label="Camera">

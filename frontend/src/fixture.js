@@ -8,7 +8,7 @@ export const blocks = [
   [88,-55,48,17,12], [87,-28,36,15,9],
   [-95,28,38,17,10], [-92,58,44,16,13],
   [-19,42,19,47,10], [17,43,19,47,10],
-  [89,37,52,22,16], [95,58,19,20,12]
+  [89,37,52,22,16], [104,58,19,20,12]
 ]
 
 export const roads = [
@@ -20,6 +20,8 @@ export function makeTrees() {
   const trees = []
   for (let x = -138; x <= 138; x += 9) {
     for (const z of [-88,-11,11,88]) {
+      if (z === -11 && blocks.some(([cx,cz,,depth]) =>
+        Math.abs(x-cx)<5 && Math.abs(z-(cz+depth/2))<12)) continue
       if (Math.abs(z) === 11 && Math.abs(Math.abs(x)-130) < 7) continue
       if (Math.abs(Math.abs(x)-49) > 8 && Math.abs(x)>6) trees.push([x,z])
     }
