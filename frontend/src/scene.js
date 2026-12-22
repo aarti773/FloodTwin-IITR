@@ -2,6 +2,8 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { blocks, roads, paths, crossings, makeTrees, layers, width, depth, elevation } from './fixture.js'
 import { addBuilding, hipRoof } from './buildings.js'
+import { depthOverlay } from './flood/overlay.js'
+import { preview } from './flood/depths.js'
 import { surface, batchSurfaces } from './terrain.js'
 
 function populate(scene) {
@@ -74,6 +76,8 @@ export function createScene(canvas,onSelect) {
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const groups = populate(scene)
+  const flood = depthOverlay(preview)
+  scene.add(flood)
   const sun = new T.DirectionalLight(0xffedd3,2.45)
   sun.position.set(-135,155,95)
   sun.castShadow = true
@@ -88,7 +92,7 @@ export function createScene(canvas,onSelect) {
   const controls = new OrbitControls(camera,canvas)
   controls.maxPolarAngle = Math.PI*0.47
   controls.minZoom = 0.6
-  controls.maxZoom = 6
+  controls.maxZoom = 9
   const draw = () => renderer.render(scene,camera)
   controls.addEventListener('change',draw)
   controls.listenToKeyEvents(canvas)
@@ -125,19 +129,21 @@ export function createScene(canvas,onSelect) {
   const stop = () => cancelAnimationFrame(frame)
   controls.addEventListener('start',stop)
   canvas.addEventListener('keydown',stop,options)
-  function preset(top) {
+  function preset(top,focus = false) {
     stop()
     const start = performance.now()
     const from = camera.position.clone()
     const target = controls.target.clone()
     const zoom = camera.zoom
-    const end = top ? new T.Vector3(0,480,0.01) : controls.position0
+    const centre = focus ? flood.position : new T.Vector3()
+    const focusZoom = canvas.clientWidth < 500 ? 7.5 : 5
+    const end = top ? new T.Vector3(0,480,0.01).add(centre) : controls.position0
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     function animate(now) {
       const t = reduced ? 1 : T.MathUtils.smoothstep(now-start,0,420)
-      controls.target.copy(target).multiplyScalar(1-t)
+      controls.target.lerpVectors(target,centre,t)
       camera.position.lerpVectors(from,end,t)
-      camera.zoom = T.MathUtils.lerp(zoom,1,t)
+      camera.zoom = T.MathUtils.lerp(zoom,focus ? focusZoom : 1,t)
       camera.updateProjectionMatrix()
       controls.update()
       draw()
@@ -157,6 +163,11 @@ export function createScene(canvas,onSelect) {
   observer.observe(canvas)
   return {
     select, preset,
+    showDepths(visible) {
+      flood.visible = visible
+      select(null)
+      preset(visible,visible)
+    },
     applyLayers(settings) {
       const hidingBuildings = groups.Buildings.visible && !settings.Buildings.visible
       for (const name of layers) {
@@ -195,6 +206,7 @@ export function createScene(canvas,onSelect) {
       scene.traverse(object => {
         if (!object.isMesh) return
         object.geometry.dispose()
+        object.material.map?.dispose()
         object.material.dispose()
         object.dispose?.()
       })
