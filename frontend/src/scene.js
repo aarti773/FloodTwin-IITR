@@ -73,6 +73,8 @@ export function createScene(canvas,onSelect) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const groups = populate(scene)
@@ -93,17 +95,25 @@ export function createScene(canvas,onSelect) {
   controls.maxPolarAngle = Math.PI*0.47
   controls.minZoom = 0.6
   controls.maxZoom = 9
-  const draw = () => {
+  let pendingDraw
+  function render() {
+    pendingDraw = undefined
     // Treat the grid as a map overlay only within five degrees of vertical.
     flood.material.depthTest = controls.getPolarAngle() > T.MathUtils.degToRad(5)
     renderer.render(scene,camera)
+  }
+  function draw() {
+    pendingDraw ??= requestAnimationFrame(render)
   }
   controls.addEventListener('change',draw)
   controls.listenToKeyEvents(canvas)
   const ray = new T.Raycaster()
   const normal = new T.Color(1,1,1)
   const highlight = new T.Color(0.08,1.7,2.6)
+  let selected = null
   function select(id) {
+    if (id===selected) return
+    selected = id
     for (const mesh of groups.Buildings.children) {
       mesh.userData.ids.forEach((owner,i) => mesh.setColorAt(i,owner===id ? highlight : normal))
       mesh.instanceColor.needsUpdate = true
@@ -180,19 +190,27 @@ export function createScene(canvas,onSelect) {
       const hidingBuildings = groups.Buildings.visible && !settings.Buildings.visible
       for (const name of layers) {
         const {visible,opacity} = settings[name]
-        groups[name].visible = visible
-        for (const mesh of groups[name].children) {
+        const group = groups[name]
+        const casts = name==='Buildings' || name==='Trees'
+        if (casts && group.visible!==visible) renderer.shadowMap.needsUpdate = true
+        group.visible = visible
+        for (const mesh of group.children) {
           const material = mesh.material
           if (material.opacity===opacity/100) continue
           material.opacity = opacity/100
-          material.transparent = opacity<100
-          material.depthWrite = !material.transparent
-          material.needsUpdate = true
-          mesh.castShadow = opacity===100 && (name==='Buildings' || name==='Trees')
+          if (material.transparent!==(opacity<100)) {
+            material.transparent = opacity<100
+            material.depthWrite = !material.transparent
+            material.needsUpdate = true
+            if (casts) {
+              mesh.castShadow = opacity===100
+              renderer.shadowMap.needsUpdate = true
+            }
+          }
         }
       }
       if (hidingBuildings) select(null)
-      else draw()
+      draw()
     },
     reset() { stop(); controls.reset(); draw() },
     zoom(factor) {
@@ -208,6 +226,7 @@ export function createScene(canvas,onSelect) {
     },
     dispose() {
       stop()
+      cancelAnimationFrame(pendingDraw)
       listeners.abort()
       observer.disconnect()
       controls.dispose()

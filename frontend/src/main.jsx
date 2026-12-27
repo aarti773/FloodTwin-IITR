@@ -8,6 +8,7 @@ import Playback from './flood/Playback.jsx'
 import './style.css'
 
 const icons = [Mountain, Building2, Route, Footprints, Trees]
+const compact = window.matchMedia('(max-width:760px), (max-height:500px), (max-width:935px) and (max-height:620px)')
 const defaults = Object.fromEntries(layers.map(name => [name,{visible:true,opacity:100}]))
 const actions = [
   ['Zoom in', Plus, scene => scene.zoom(1.25)],
@@ -35,7 +36,25 @@ function App() {
   }
   const ready = status === 'ready'
   const centre = selected===null ? null : toPlan({width,depth},blocks[selected][0],0,blocks[selected][1])
-  const [open,setOpen] = useState(window.innerWidth > 760)
+  const [open,setOpen] = useState(!compact.matches)
+  const layerButton = useRef(null)
+  useEffect(() => {
+    function resize() {
+      if (!compact.matches) return
+      if (layerButton.current.parentElement.contains(document.activeElement)) layerButton.current.focus()
+      setOpen(false)
+    }
+    compact.addEventListener('change',resize)
+    return () => compact.removeEventListener('change',resize)
+  },[])
+  function closeLayers() {
+    setOpen(false)
+    layerButton.current.focus()
+  }
+  function clearSelection() {
+    scene.current?.select(null)
+    canvas.current.focus()
+  }
   useEffect(() => {
     let active = true
     const element = canvas.current
@@ -61,9 +80,13 @@ function App() {
       <strong><Waves size={30}/> FloodTwin <small>IITR</small></strong>
       <span className="badge"><FlaskConical size={15}/> Synthetic example</span>
     </header>
-    <main>
-      <aside className={open ? 'expanded' : ''}>
-        <button className="heading" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <main onKeyDown={e => {
+      if (e.key!=='Escape') return
+      if (selected!==null) clearSelection()
+      else if (open) closeLayers()
+    }}>
+      <aside aria-label="Scene layers" className={open ? 'expanded' : ''}>
+        <button ref={layerButton} className="heading" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Layers size={19}/> Scene layers <ChevronDown size={17}/>
         </button>
         {open && <section>
@@ -97,7 +120,7 @@ function App() {
           <select aria-label="Inspect building" disabled={!ready || !settings.Buildings.visible}
             value={selected ?? ''} onChange={e => {
               scene.current.select(e.target.value==='' ? null : Number(e.target.value))
-              if (window.innerWidth<=760) setOpen(false)
+              if (compact.matches) closeLayers()
             }}>
             <option value="">Inspect a building</option>
             {blocks.map((_,i) => <option key={i} value={i}>Building {i+1}</option>)}
@@ -106,9 +129,7 @@ function App() {
         </section>}
       </aside>
       <article className={showDepths ? 'flood-view' : ''}>
-        <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Use arrow keys to pan."
-          onKeyDown={e => { if (e.key==='Escape') scene.current?.select(null) }}
-        />
+        <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Arrow keys pan. Escape clears selection or closes layers."/>
         {ready && !showDepths && count===0 && <button className="empty" onClick={() => applyLayers(defaults)}>Show all layers</button>}
         {ready && <div className="views">
           <button onClick={() => scene.current.preset(false)}>3D view</button>
@@ -122,7 +143,7 @@ function App() {
           <span>Centre from SW · {centre[0]} m east · {centre[1]} m north</span>
           <span>Ground elevation · {elevation(blocks[selected][0],blocks[selected][1])} m</span>
           {showDepths && <span>Synthetic grid · Depth in cm · — = no data</span>}
-          <button aria-label="Clear selection" onClick={() => scene.current.select(null)}>×</button>
+          <button aria-label="Clear selection" onClick={clearSelection}>×</button>
         </div>}
         {status !== 'ready' && <div role="status">{status === 'loading' ? 'Loading scene…' :
           '3D view unavailable. Enable WebGL 2 or try another browser, then reload.'}</div>}

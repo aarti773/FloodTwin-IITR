@@ -6,7 +6,7 @@ The [15 December planning review](https://github.com/harshjang/FloodTwin-IITR/pu
 
 From `frontend/`, run `npm.cmd ci` to reproduce the installation and `npm.cmd run dev` to start Vite. Open the printed URL in a WebGL 2 browser. This local prototype uses React and Three.js. The 290 × 190 m fixture uses a centred origin with +X east, +Y up and −Z north. It has no geographic reference.
 
-Run `npm.cmd test` for fixture checks and `npm.cmd run build` for the production build. With Vite on port 5173 and Microsoft Edge installed, run `node tests/browser.js` for browser checks.
+Run `npm.cmd test` for fixture checks and `npm.cmd run build` for the production build. With Microsoft Edge installed, `npm.cmd run test:browser` builds the viewer and tests it on a temporary local server. It checks playback, comparisons, layer controls, camera navigation, keyboard focus, screen-reader cell values, resizing and a simulated WebGL context loss.
 
 The following are proposed acceptance criteria for the prototype. The scene starts with a deterministic synthetic layout. Keep a visible **Synthetic example** label throughout navigation. Use generic shapes without real campus names, coordinates or flood values.
 

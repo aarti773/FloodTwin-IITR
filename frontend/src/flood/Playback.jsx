@@ -72,6 +72,15 @@ export default function Playback({scene, inspecting}) {
       <button aria-pressed={numbers} onClick={() => setNumbers(!numbers)}>Cell values</button>
       <button aria-expanded={compare} onClick={() => setCompare(!compare)}>Compare A &amp; B</button>
     </div>
+    {numbers && <table className="sr-only">
+      <caption>{preview.scenarios[scenario].name} at {frame.minute} minutes. Depth in centimetres, north to south, west to east.</caption>
+      <tbody>{Array.from({length:preview.rows},(_,row) => {
+        const start = (preview.rows-1-row)*preview.columns
+        return <tr key={row}>{frame.depths.slice(start,start+preview.columns).map((d,col) =>
+          <td key={col}>{d===null ? 'No data' : Math.round(d*100)}</td>
+        )}</tr>
+      })}</tbody>
+    </table>}
     {compare && <Comparison step={step} scenario={scenario}/>}
     <div className="bands"><b>cm</b>{[...bands,depthBand(null)].map(band =>
       <span key={band.label}><i style={{background:band.color}}/>{band.label}</span>

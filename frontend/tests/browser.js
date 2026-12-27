@@ -1,11 +1,15 @@
 import { chromium, expect } from '@playwright/test'
+import { preview } from 'vite'
 
 const browser = await chromium.launch({channel:'msedge'})
+let server
 try {
+  server = await preview({preview:{host:'127.0.0.1',port:0}})
   const page = await browser.newPage({viewport:{width:1100,height:700}})
-  page.on('pageerror',console.error)
-  page.on('console',msg => { if (msg.type()==='error') console.error(msg.text()) })
-  await page.goto('http://127.0.0.1:5173/')
+  const errors = []
+  page.on('pageerror',error => errors.push(error.message))
+  page.on('console',msg => { if (msg.type()==='error') errors.push(msg.text()) })
+  await page.goto(server.resolvedUrls.local[0])
   const canvas = page.locator('canvas')
   await expect(page.getByRole('button',{name:'Zoom in'})).toBeEnabled({timeout:15000})
   const snapshot = async () => {
@@ -21,12 +25,15 @@ try {
   await expect(page.getByText('30 min',{exact:true})).toBeVisible()
   const compare = page.getByRole('button',{name:'Compare A & B'})
   const numbers = page.getByRole('button',{name:'Cell values'})
-  const table = page.getByRole('table')
+  const table = page.getByRole('table',{name:/Depth comparison/})
   await compare.click()
   await expect(table).toContainText('525 m²')
   await expect(table).toContainText('350 m²')
   const plain = await snapshot()
   await numbers.click()
+  const readings = page.getByRole('table',{name:/Depth in centimetres/})
+  await expect(readings.getByRole('cell')).toHaveCount(32)
+  await expect(readings.getByRole('cell').last()).toHaveText('No data')
   expect((await snapshot()).equals(plain)).toBe(false)
   const exampleA = await snapshot()
   // Compare the inset grid, including its outer rows, with and without trees.
@@ -122,16 +129,35 @@ try {
   await page.getByText('3D view').click()
   await page.waitForTimeout(550)
   expect((await snapshot()).equals(start)).toBe(true)
-  for (const [width,height] of [[710,510],[992,703],[375,700]]) {
-    await page.setViewportSize({width,height})
-    await page.reload()
-    await flood.click()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await flood.click()
+  await compare.click()
+  await scenario.selectOption('1')
+  await time.press('Home')
+  const sizes = [[710,510],[992,703],[375,700],[320,568],[820,390],[640,360],[768,520],[560,360]]
+  async function checkLayout() {
+    await expect(table).toBeInViewport({ratio:1})
     await expect.poll(async () => canvas.evaluate(el => {
       const box = el.getBoundingClientRect()
-      return box.height>=120 &&
+      return box.height>=110 && document.body.scrollWidth<=innerWidth &&
+        document.querySelector('.depth-key').getBoundingClientRect().bottom<=innerHeight &&
         box.bottom<=document.querySelector('.depth-key').getBoundingClientRect().top &&
         box.top>=document.querySelector('.views').getBoundingClientRect().bottom
     })).toBe(true)
+  }
+  for (const [width,height] of sizes) {
+    await page.setViewportSize({width,height})
+    await expect(page.getByRole('button',{name:'Scene layers'})).toHaveAttribute('aria-expanded','false')
+    await expect(scenario).toHaveValue('1')
+    await expect(time).toHaveValue('0')
+    await checkLayout()
+  }
+  for (const [width,height] of sizes) {
+    await page.setViewportSize({width,height})
+    await page.reload()
+    await flood.click()
+    await compare.click()
+    await checkLayout()
   }
   await page.setViewportSize({width:375,height:740})
   await page.reload()
@@ -150,12 +176,20 @@ try {
   await expect(terrain).toHaveValue('95')
   await expect(page.getByRole('checkbox',{name:'Buildings'})).toBeInViewport()
   await picker.selectOption('13')
+  await expect(page.getByRole('button',{name:'Scene layers'})).toBeFocused()
   await expect(page.getByText('Building 14 · Synthetic')).toBeInViewport()
   await page.getByLabel('Clear selection').click()
+  await expect(canvas).toBeFocused()
+  await page.getByText('Scene layers').click()
+  await terrain.press('Escape')
+  await expect(page.getByRole('button',{name:'Scene layers'})).toBeFocused()
+  await expect(terrain).toHaveCount(0)
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375)
   await canvas.evaluate(el => el.dispatchEvent(new Event('webglcontextlost')))
   await expect(page.getByRole('status')).toContainText('3D view unavailable')
-  console.log('Layer rendering, camera, keyboard pan and mobile layout passed.')
+  expect(errors).toEqual([])
+  console.log('Production viewer checks passed in Edge',browser.version())
 } finally {
   await browser.close()
+  await server?.close()
 }
