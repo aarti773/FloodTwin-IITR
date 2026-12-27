@@ -4,7 +4,7 @@ import { Waves, Layers, Mountain, Building2, Route, Trees, Plus, Minus, RotateCw
   RotateCcw, Scan, FlaskConical, Mouse, ChevronDown, Footprints } from 'lucide-react'
 import { blocks, layers, width, depth, elevation, elevationColors } from './fixture.js'
 import { toPlan } from './geometry.js'
-import { bands, depthBand, preview } from './flood/depths.js'
+import Playback from './flood/Playback.jsx'
 import './style.css'
 
 const icons = [Mountain, Building2, Route, Footprints, Trees]
@@ -105,7 +105,7 @@ function App() {
           <p>Synthetic site in metres. No survey or flood results.</p>
         </section>}
       </aside>
-      <article>
+      <article className={showDepths ? 'flood-view' : ''}>
         <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Use arrow keys to pan."
           onKeyDown={e => { if (e.key==='Escape') scene.current?.select(null) }}
         />
@@ -115,14 +115,7 @@ function App() {
           <button onClick={() => scene.current.preset(true)}>Top view</button>
           <button aria-pressed={showDepths} onClick={toggleDepths}>Flood depth</button>
         </div>}
-        {ready && showDepths && selected===null && <div className="depth-key">
-          <b>Synthetic depth (cm) · Example A · {preview.frame.minute} min</b>
-          <div>{[...bands,depthBand(null)].map(band =>
-            <span key={band.label}><i style={{background:band.color}}/>{band.label}</span>
-          )}</div>
-          <span>5 m cells · Dash or outside grid = no data</span>
-          <small>{preview.label}</small>
-        </div>}
+        {ready && showDepths && <Playback scene={scene.current} inspecting={selected!==null}/>}
         {ready && selected!==null && <div className="details" aria-live="polite">
           <b>Building {selected+1} · Synthetic</b>
           <span>Footprint {blocks[selected][2]} × {blocks[selected][3]} m · Walls {blocks[selected][4]} m</span>

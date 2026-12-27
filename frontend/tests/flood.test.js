@@ -2,7 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import examples from '../src/flood/examples.json' with { type: 'json' }
 import { loadExamples } from '../src/flood/loadExamples.js'
-import { depthBand, preview } from '../src/flood/depths.js'
+import { depthBand, preview, summarizeDepths } from '../src/flood/depths.js'
+
+test('area and maximum use known samples only, including dry ground', () => {
+  assert.deepEqual(summarizeDepths([null,0,0.02,0.35],5),{coverage:75,wetArea:50,maxCm:35})
+  assert.deepEqual(summarizeDepths([0,null],2),{coverage:4,wetArea:0,maxCm:0})
+  assert.deepEqual(summarizeDepths([null],5),{coverage:0,wetArea:null,maxCm:null})
+})
 import { width, depth, roads } from '../src/fixture.js'
 
 const site = {width,depth}

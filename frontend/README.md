@@ -32,6 +32,10 @@ Distinguish synthetic fixtures, sourced geometry, assumed geometry and simulated
 
 ### Synthetic depth examples
 
+**Cell values** switches from translucent colour bands to labelled cells. **Compare A & B** shows both examples at the selected minute. Wet area counts cells with positive depth, each covering 25 m². The bar shows the wet share of the 800 m² patch. Maximum depth is the largest known value at that instant. Missing cells are excluded from both summaries. The fixtures cover 775 m² each. Differences between these examples cannot establish drainage effectiveness.
+
+**Replay** starts at 0 minutes and advances one recorded frame every 1.5 seconds. **Pause** holds a frame and **Play** resumes. Drag the timeline or use the arrow keys to inspect a snapshot. Switching examples pauses at the same elapsed time. No values are interpolated. The examples have no assigned storm intensity or drainage intervention.
+
 `src/flood/examples.json` contains two hand-written examples for testing the viewer at 0, 15 and 30 elapsed minutes. Neither represents rainfall, drainage effectiveness or a model run.
 
 Choose **Flood depth** to focus on example A at 30 minutes. Click again to hide the grid and return to the opening camera. **3D view** and **Top view** keep the grid visible for context. Labels show centimetres rounded to the nearest whole number. Blue bands separate positive depths up to 10 cm, above 10 through 20 cm and above 20 cm. They are display categories only. A cream zero means dry and a grey dash means missing. The grid follows the terrain with a fixed 0.4 m drawing offset to clear road markings. Its position does not encode water height.

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { blocks, roads, paths, crossings, makeTrees, layers, width, depth, elevation } from './fixture.js'
 import { addBuilding, hipRoof } from './buildings.js'
-import { depthOverlay } from './flood/overlay.js'
+import { depthOverlay, paintGrid } from './flood/overlay.js'
 import { preview } from './flood/depths.js'
 import { surface, batchSurfaces } from './terrain.js'
 
@@ -93,7 +93,11 @@ export function createScene(canvas,onSelect) {
   controls.maxPolarAngle = Math.PI*0.47
   controls.minZoom = 0.6
   controls.maxZoom = 9
-  const draw = () => renderer.render(scene,camera)
+  const draw = () => {
+    // Treat the grid as a map overlay only within five degrees of vertical.
+    flood.material.depthTest = controls.getPolarAngle() > T.MathUtils.degToRad(5)
+    renderer.render(scene,camera)
+  }
   controls.addEventListener('change',draw)
   controls.listenToKeyEvents(canvas)
   const ray = new T.Raycaster()
@@ -136,7 +140,7 @@ export function createScene(canvas,onSelect) {
     const target = controls.target.clone()
     const zoom = camera.zoom
     const centre = focus ? flood.position : new T.Vector3()
-    const focusZoom = canvas.clientWidth < 500 ? 7.5 : 5
+    const focusZoom = 8
     const end = top ? new T.Vector3(0,480,0.01).add(centre) : controls.position0
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     function animate(now) {
@@ -163,6 +167,10 @@ export function createScene(canvas,onSelect) {
   observer.observe(canvas)
   return {
     select, preset,
+    showFrame(frame,numbers) {
+      paintGrid(flood.material.map,preview,frame,numbers)
+      draw()
+    },
     showDepths(visible) {
       flood.visible = visible
       select(null)

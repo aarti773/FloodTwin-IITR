@@ -48,8 +48,32 @@ select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:
 .views { top:18px; display:flex; padding:3px }
 .views button { font-weight:600; padding:9px 14px }
 .views button[aria-pressed=true] { background:#135b9b; color:white }
-.depth-key { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); border-radius:14px; padding:12px; background:#fff; box-shadow:0 4px 16px #14393618; font-size:12px; text-align:center; width:min(370px,96%); display:grid; gap:6px }
-.depth-key div { display:flex; flex-wrap:wrap; justify-content:center; gap:8px }
+.flood-view { display:flex; flex-direction:column; padding-top:62px; min-height:0; container-type:inline-size }
+.flood-view canvas { flex:1; height:0; min-height:0 }
+.flood-view .details { position:relative; left:auto; bottom:auto; transform:none; align-self:center; margin-bottom:10px }
+.depth-key { align-self:center; margin:6px 0 10px; border-radius:14px; padding:12px; background:#fff; box-shadow:0 4px 16px #14393618; font-size:12px; text-align:center; width:min(370px,96%); display:grid; gap:6px }
+.depth-key div { display:flex; align-items:center; gap:8px }
+.depth-tools button { flex:1; padding:6px; font-size:12px; font-weight:600; background:#eff5f6; border-radius:6px }
+.depth-tools button[aria-pressed=true], .depth-tools button[aria-expanded=true] { background:#d5eafa; color:#104b82; box-shadow:inset 0 0 0 1px #72acd9 }
+.comparison { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+.comparison caption { font-weight:600; padding:4px 0 }
+.comparison :is(th,td) { padding:5px 3px }
+.comparison thead, .comparison tfoot { color:#48635e; font-size:11px }
+.comparison .active { background:#eef7fc; color:#104b82 }
+.comparison tbody td:first-of-type { background:linear-gradient(to right,#168cd3 var(--share),#dfe9ed var(--share)) bottom / 100% 3px no-repeat }
+@container (min-width:620px) {
+  .depth-key:has(.comparison) { width:min(690px,97%); grid-template-columns:1.25fr 1fr; column-gap:16px }
+  .comparison { grid-column:2; grid-row:1/6; align-self:center }
+}
+@container (max-width:619px) {
+  .depth-key:has(.comparison) { gap:3px; padding:8px }
+  .comparison :is(th,td) { padding:3px }
+}
+.bands { flex-wrap:wrap; justify-content:center; border-top:1px solid #dae6e8; padding-top:8px }
+.scenario select { flex:1; width:auto; margin:0; font-weight:600; padding:6px }
+.scenario output { color:#135b9b; font-size:16px; font-weight:600; min-width:62px }
+.timeline button { background:#135b9b; color:white; width:86px; padding:8px; gap:6px }
+.timeline input { flex:1; min-width:0; accent-color:#135b9b; margin:0 }
 .depth-key i { display:inline-block; width:11px; height:11px; margin-right:3px; border:1px solid #14393633; border-radius:3px; vertical-align:middle }
 .depth-key small { display:block; padding:0; letter-spacing:0; border:none; color:#526460; font-size:11px }
 .details { bottom:12px; display:grid; gap:4px; font-size:13px; padding:12px 42px 12px 14px }
@@ -63,10 +87,31 @@ select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:
   .heading { padding: 12px }
   article { margin: 0 0 60px }
   .views { top:68px }
+  .flood-view { padding-top:110px }
   .views button { padding:9px 10px }
   .details { font-size:12px }
   nav { display:flex; top:auto; bottom:-55px; right:50%; transform: translateX(50%) }
   footer { display:block; font-size:0 }
   footer::after { content:"Drag to orbit · Pinch to zoom · Two fingers to pan"; font-size:12px }
   footer svg { display:none }
+}
+@media(min-width:560px) and (max-width:760px) {
+  .flood-view { padding-top:60px; margin:0 58px 0 0 }
+  .flood-view .views { top:14px; right:0; left:auto; transform:none }
+  .flood-view nav { display:block; right:-50px; top:50%; bottom:auto; transform:translateY(-50%) }
+}
+@media(max-height:620px) {
+  .flood-view .depth-key { padding:8px; gap:4px; margin:4px 0 }
+  .flood-view .bands { padding-top:4px }
+  #root:has(.flood-view) { min-height:480px }
+}
+@media(max-width:559px) {
+  #root:has(.flood-view) { min-height:610px }
+  #root:has(.comparison) { min-height:690px }
+}
+@media(min-width:560px) {
+  #root:has(.comparison) { min-height:580px }
+}
+@media(min-width:680px) and (max-width:760px), (min-width:936px) {
+  #root:has(.comparison) { min-height:480px }
 }

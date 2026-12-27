@@ -21,3 +21,13 @@ export function depthBand(value) {
   if (value===null) return {label:'No data',color:'#697483'}
   return bands.find(band => value<=band.max)
 }
+
+export function summarizeDepths(depths,cellM) {
+  const known = depths.filter(d => d !== null)
+  const area = cellM ** 2
+  return {
+    coverage: known.length * area,
+    wetArea: known.length ? known.filter(d => d>0).length * area : null,
+    maxCm: known.length ? Math.round(Math.max(...known)*100) : null
+  }
+}

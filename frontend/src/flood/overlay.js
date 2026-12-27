@@ -2,13 +2,14 @@ import * as T from 'three'
 import { elevation } from '../fixture.js'
 import { depthBand } from './depths.js'
 
-// Paint the synthetic cells once, with north at the top of the texture.
-function paintGrid({columns,rows,frame}) {
-  const canvas = document.createElement('canvas')
+// Reuse one texture throughout playback. North is at the top.
+export function paintGrid(texture,{columns,rows},frame,numbers=false) {
+  const canvas = texture.image
   const size = 96
-  canvas.width = columns*size
-  canvas.height = rows*size
+  if (canvas.width!==columns*size) canvas.width = columns*size
+  if (canvas.height!==rows*size) canvas.height = rows*size
   const ctx = canvas.getContext('2d')
+  ctx.clearRect(0,0,canvas.width,canvas.height)
   ctx.font = 'bold 38px sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -16,16 +17,20 @@ function paintGrid({columns,rows,frame}) {
     const x = i%columns*size
     const y = (rows-1-Math.floor(i/columns))*size
     ctx.fillStyle = depthBand(value).color
+    ctx.globalAlpha = numbers || value===null ? 1 : value===0 ? 0.22 : 0.83
     ctx.fillRect(x,y,size,size)
+    ctx.globalAlpha = 1
+    if (!numbers && value!==null) return
     ctx.strokeStyle = '#ffffffaa'
     ctx.lineWidth = 2
     ctx.strokeRect(x,y,size,size)
     ctx.fillStyle = value===null || value>0.1 ? '#ffffff' : '#103552'
     ctx.fillText(value===null ? '—' : String(Math.round(value*100)),x+size/2,y+size/2)
   })
-  const texture = new T.CanvasTexture(canvas)
-  texture.colorSpace = T.SRGBColorSpace
-  return texture
+  ctx.strokeStyle = '#ffffffdd'
+  ctx.lineWidth = 5
+  ctx.strokeRect(0,0,canvas.width,canvas.height)
+  texture.needsUpdate = true
 }
 
 export function depthOverlay(data) {
@@ -43,7 +48,12 @@ export function depthOverlay(data) {
     // Cartographic offset above the 0.35 m road paint, independent of depth.
     points.setY(i,elevation(x+points.getX(i),z+points.getZ(i))+0.4)
   }
-  const mesh = new T.Mesh(geometry,new T.MeshBasicMaterial({map:paintGrid(data)}))
+  const map = new T.CanvasTexture(document.createElement('canvas'))
+  map.colorSpace = T.SRGBColorSpace
+  paintGrid(map,data,data.frame)
+  // Draw after translucent scene layers so faded trees cannot tint the labels.
+  const mesh = new T.Mesh(geometry,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+  mesh.renderOrder = 1
   mesh.position.set(x,0,z)
   mesh.visible = false
   return mesh
