@@ -1,62 +1,64 @@
-# Frontend
+# FloodTwin IITR · 3D scene explorer
 
-The [15 December planning review](https://github.com/harshjang/FloodTwin-IITR/pull/10#pullrequestreview-6344538611) assigns this workstream the browser scene, camera, layers and display of supplied results. [PR #6](https://github.com/harshjang/FloodTwin-IITR/pull/6) owns the initial surface-water accumulation and drainage prototype.
+Explore a synthetic campus and compare water depths at three points in time. The viewer runs in the browser with React and Three.js. It uses bundled examples and needs no backend, credentials or external map service.
 
-## First local preview
+**All geometry and depths are invented.** The examples demonstrate how the viewer displays data. They cannot establish rainfall response, drainage effectiveness, flood risk or safe routes.
 
-From `frontend/`, run `npm.cmd ci` to reproduce the installation and `npm.cmd run dev` to start Vite. Open the printed URL in a WebGL 2 browser. This local prototype uses React and Three.js. The 290 × 190 m fixture uses a centred origin with +X east, +Y up and −Z north. It has no geographic reference.
+## Run locally
 
-Run `npm.cmd test` for fixture checks and `npm.cmd run build` for the production build. With Microsoft Edge installed, `npm.cmd run test:browser` builds the viewer and tests it on a temporary local server. It checks playback, comparisons, layer controls, camera navigation, keyboard focus, screen-reader cell values, resizing and a simulated WebGL context loss.
+Use Node.js 22.12 or later, npm and a WebGL 2 browser. From the repository root in PowerShell, run:
 
-The following are proposed acceptance criteria for the prototype. The scene starts with a deterministic synthetic layout. Keep a visible **Synthetic example** label throughout navigation. Use generic shapes without real campus names, coordinates or flood values.
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
 
-1. Open the preview and see the whole example area. Show loading progress or a clear error if the scene cannot start.
-2. Orbit, pan and zoom using a mouse or touch. Provide keyboard-accessible controls and a reset action that restores the opening view.
-3. As terrain, buildings and roads are introduced, allow each layer to be hidden independently. Keep the camera position unchanged and show the active layers and units.
+Open the local URL printed by Vite. If 3D rendering is unavailable, check browser hardware acceleration and WebGL 2 support, then reload. Use Ctrl+C to stop the server.
 
-Use labelled controls with visible keyboard focus. Communicate layer state with text or checkboxes as well as colour. Keep the scene and controls usable on narrow screens. Explain how to recover if the browser cannot initialise 3D rendering.
+## Demo walkthrough
 
-## Data and integration
+1. Choose **Top view**. In **Scene layers**, lower building opacity to see the paths, then choose **Reset layers**. This restores visibility and opacity without moving the camera.
+2. Select **Building 4** from **Inspect a building**. Its centre is 138 m east and 147 m north of the southwest corner. The ground elevation is 7 m above the synthetic datum. Press Escape to clear the selection.
+3. Choose **Flood depth**, then **Cell values**. Each square covers 5 × 5 m. Zero means dry. A dash indicates a missing value. Areas outside the grid have no readings.
+4. Choose **Compare A & B** and **Replay**. The timeline advances from 0 to 15 to 30 minutes at 1.5 seconds per step. Pause or use the slider to inspect a frame. Switching examples preserves the selected minute.
+5. At 30 minutes, check the comparison against the table below. Choose **Flood depth** again to return to the opening view.
 
-`src/site.json` is an invented rectangular plan for this preview. Coordinates start at the southwest corner. Building rows contain centre east, centre north, width, depth and wall height in metres. Road rows omit height. The first road is the marked east-west avenue. Trees are generated separately for this layout.
+| Synthetic example | Wet area | Maximum depth | Area with readings |
+| --- | ---: | ---: | ---: |
+| A | 525 m² | 35 cm | 775 m² |
+| B | 350 m² | 19 cm | 775 m² |
 
-`src/geometry.js` checks units and footprint bounds before rendering. It maps east, north and elevation to scene coordinates `(east - width/2, elevation, depth/2 - north)`. The inspector reverses that conversion. One scene unit represents one metre. This format is internal to the preview.
+Wet area counts cells with positive depth at the selected time. Each contributes 25 m². The bars use the full 800 m² patch as their denominator. Both summaries exclude the same missing cell. Neither example represents a specific drainage intervention.
 
-The synthetic surface uses an arbitrary zero with no geographic CRS or vertical datum. Smooth ramps in `src/fixture.js` create 0–12 m terraces tailored to these building footprints. The terrain mesh samples them at 1 m spacing. Buildings and trees use the same function at their centres. Roads follow the surface with a 0.28 m visual offset. Colours show ground elevation only. All heights are invented for rendering tests.
+Drag to orbit, right-drag to pan and scroll to zoom. On touchscreens, use one finger to orbit, two to pan and pinch to zoom. With the canvas focused, use arrow keys to pan. Tab reaches the camera buttons and layer controls. **Cell values** also exposes the readings as a table to screen readers.
 
-The first preview reads local fixtures and requires no remote API or credentials. Document the fixture origin, axis directions and units alongside the geometry. Keep coordinate conversion separate from rendering. Confirm a single study boundary with maintainers before using campus inputs and follow the [data requirements](../data/README.md).
+## Coordinate and depth conventions
 
-No simulation schema has been agreed. Before connecting results, coordinate with the PR #6 contributor on spatial alignment, units, time and scenario identifiers, missing values, provenance and limitations. Record the agreement and a sample payload before implementing an adapter. Report incompatible data explicitly. Missing results must never appear as zero flood depth.
+- [Site plan](src/site.json) — 290 × 190 m, 14 buildings and seven roads. Rows contain centre east, centre north, width and depth in metres, followed by wall height for buildings. The first road is the east–west avenue.
+- [Coordinate conversion](src/geometry.js) — the southwest origin maps to the centred scene using `(east - width/2, elevation, depth/2 - north)`. One scene unit is one metre.
+- [Terrain](src/fixture.js) — synthetic terraces span 0–12 m at 1 m mesh spacing. There is no geographic CRS or surveyed vertical datum. Roads sit 0.28 m above the surface for display.
+- [Depth examples](src/flood/examples.json) — two hand-written sequences on an 8 × 4 grid starting 200 m east and 85 m north. Columns run west to east and rows south to north. Depths are metres above local ground, with `null` for missing readings.
+- [Overlay](src/flood/overlay.js) — the grid follows terrain with a fixed 0.4 m drawing offset above the ground. Colour and centimetre labels encode depth. The 10 and 20 cm colour boundaries are display choices.
 
-Distinguish synthetic fixtures, sourced geometry, assumed geometry and simulated results in the interface. Do not present outputs as calibrated depths or operational forecasts.
+## External data
 
-### Synthetic depth examples
+The [example loader](src/flood/loadExamples.js) accepts synthetic fixtures only. Its format is internal to the viewer.
 
-**Cell values** switches from translucent colour bands to labelled cells. **Compare A & B** shows both examples at the selected minute. Wet area counts cells with positive depth, each covering 25 m². The bar shows the wet share of the 800 m² patch. Maximum depth is the largest known value at that instant. Missing cells are excluded from both summaries. The fixtures cover 775 m² each. Differences between these examples cannot establish drainage effectiveness.
+- [Terrain workstream](https://github.com/harshjang/FloodTwin-IITR/pull/11#issuecomment-8070648988) — GeoTIFF and GeoPackage outputs are planned. Confirm the study boundary, projected CRS, resolution, cell alignment, vertical datum, units and missing values before importing them.
+- [Simulation workstream](https://github.com/harshjang/FloodTwin-IITR/pull/6) — agree on the terrain reference, depth versus water-surface elevation, units, time and scenario identifiers, missing values and a sample payload before implementing an adapter.
 
-**Replay** starts at 0 minutes and advances one recorded frame every 1.5 seconds. **Pause** holds a frame and **Play** resumes. Drag the timeline or use the arrow keys to inspect a snapshot. Switching examples pauses at the same elapsed time. No values are interpolated. The examples have no assigned storm intensity or drainage intervention.
+Follow the [dataset requirements](../data/README.md) for source, licence, coverage, transformations and limitations. Keep restricted inputs outside Git.
 
-`src/flood/examples.json` contains two hand-written examples for testing the viewer at 0, 15 and 30 elapsed minutes. Neither represents rainfall, drainage effectiveness or a model run.
+## Verification and static hosting
 
-Choose **Flood depth** to focus on example A at 30 minutes. Click again to hide the grid and return to the opening camera. **3D view** and **Top view** keep the grid visible for context. Labels show centimetres rounded to the nearest whole number. Blue bands separate positive depths up to 10 cm, above 10 through 20 cm and above 20 cm. They are display categories only. A cream zero means dry and a grey dash means missing. The grid follows the terrain with a fixed 0.4 m drawing offset to clear road markings. Its position does not encode water height.
+Run these commands from `frontend/`.
 
-The grid covers a 40 × 20 m patch across the synthetic avenue. Its southwest corner lies 200 m east and 85 m north of the site origin. Each row runs west to east through eight 5 m cells. Rows progress northwards. Values are depth in metres above local ground. Zero means dry. A null cell or an area outside the patch has no reading.
+| Command | Purpose |
+| --- | --- |
+| `npm.cmd test` | Check geometry, terrain alignment, fixture validation and depth summaries. |
+| `npm.cmd run test:browser` | Build and exercise playback, controls, resizing, accessibility and simulated WebGL context loss in an installed Microsoft Edge browser. |
+| `npm.cmd run build` | Generate static files in `dist/` with relative asset paths. |
+| `npm.cmd run preview` | Serve the existing build locally for manual inspection. |
 
-`src/flood/loadExamples.js` validates the examples and maps cell centres into scene space. Frame indices match the returned cell order. Keep the synthetic label visible when displaying these examples.
-
-Before importing external results, confirm the following with the contributors.
-
-- **Terrain (#11)** — study boundary, projected CRS, grid origin and orientation, pixel centres or edges, resolution, elevation units, datum, missing values and licence.
-- **Simulation (#6)** — matching terrain reference, depth versus water-surface elevation, units, scenario IDs, time reference, missing values and a sample output for alignment tests.
-
-## Validation and deployment
-
-Each layer has a visibility switch and an opacity slider (10–100%). Hiding a layer retains its opacity. **Reset layers** restores full visibility and opacity without moving the camera. Translucent buildings and trees stop casting shadows to reveal the ground. The elevation legend represents the original colours at full opacity.
-
-Use **Top view** to inspect the synthetic pedestrian layout. **Paths** shows entrance walks and courtyard connections. **Roads** includes the three painted crossings. Paths are 2.4 m wide and follow the synthetic surface. Their bends and tree positions are specific to this fixture. They provide no evidence of real access or evacuation routes.
-
-- Reload the fixture and compare object counts, coordinates and initial camera framing. Check known distances and shared landmarks across layers.
-- Exercise navigation and reset with pointer and keyboard. Toggle each available layer twice and verify that other layers stay unchanged.
-- Check narrow and desktop layouts, loading failures and unavailable 3D rendering. Record browser, device, viewport, fixture size, load time and frame rate during navigation.
-
-Start with a local browser preview. Hosting, supported browsers, performance targets and the frontend stack remain open. Record proposed architecture decisions using the [decision template](../docs/decisions/0000-template.md) before treating them as approved. Only publish cleared assets and data.
+For static hosting, use `frontend` as the working directory, run `npm ci` and `npm run build`, and serve the contents of `dist/` over HTTPS. Keep the generated asset directory alongside `index.html`. Use the trailing slash on a subfolder URL. After publishing, reload that URL and check the 3D scene and **Flood depth** view.

@@ -4,7 +4,7 @@ import { preview } from 'vite'
 const browser = await chromium.launch({channel:'msedge'})
 let server
 try {
-  server = await preview({preview:{host:'127.0.0.1',port:0}})
+  server = await preview({base:'/FloodTwin-IITR/',preview:{host:'127.0.0.1',port:0}})
   const page = await browser.newPage({viewport:{width:1100,height:700}})
   const errors = []
   page.on('pageerror',error => errors.push(error.message))
