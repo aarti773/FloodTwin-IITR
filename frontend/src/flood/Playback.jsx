@@ -24,7 +24,7 @@ function Comparison({step,scenario,children}) {
     )}</tbody>
     <tfoot><tr><td colSpan="3">{wetAreaChange === null ? 'No shared readings' :
       <>Wet area (B − A) <b>{wetAreaChange > 0 && '+'}{wetAreaChange} m²</b>
-        {' · '}Shared {stats[0].coverage}/{total} m²</>}</td></tr></tfoot>
+        {' '}<span>Shared {stats[0].coverage}/{total} m²</span></>}</td></tr></tfoot>
   </table>
 }
 

@@ -98,8 +98,8 @@ export function createScene(canvas,onSelect,onCell) {
   let pendingDraw
   function render() {
     pendingDraw = undefined
-    // Treat the grid as a map overlay only within five degrees of vertical.
-    flood.material.depthTest = controls.getPolarAngle() > T.MathUtils.degToRad(5)
+    // Keep both flood presets readable, but respect occlusion at street-level angles.
+    flood.material.depthTest = controls.getPolarAngle() > T.MathUtils.degToRad(35)
     renderer.render(scene,camera)
   }
   function draw() {
@@ -154,21 +154,23 @@ export function createScene(canvas,onSelect,onCell) {
   const stop = () => cancelAnimationFrame(frame)
   controls.addEventListener('start',stop)
   canvas.addEventListener('keydown',stop,options)
-  function preset(top,focus = false) {
+  function preset(top) {
     stop()
     const start = performance.now()
     const from = camera.position.clone()
     const target = controls.target.clone()
     const zoom = camera.zoom
+    const focus = flood.visible && selected===null
     const centre = focus ? flood.position : new T.Vector3()
-    const focusZoom = 8
-    const end = top ? new T.Vector3(0,480,0.01).add(centre) : controls.position0
+    const endZoom = focus ? (top ? 8 : 6) : 1
+    const end = top ? new T.Vector3(0,480,0.01).add(centre)
+      : focus ? new T.Vector3(100,400,190).add(centre) : controls.position0
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     function animate(now) {
       const t = reduced ? 1 : T.MathUtils.smoothstep(now-start,0,420)
       controls.target.lerpVectors(target,centre,t)
       camera.position.lerpVectors(from,end,t)
-      camera.zoom = T.MathUtils.lerp(zoom,focus ? focusZoom : 1,t)
+      camera.zoom = T.MathUtils.lerp(zoom,endZoom,t)
       camera.updateProjectionMatrix()
       controls.update()
       draw()
@@ -195,7 +197,7 @@ export function createScene(canvas,onSelect,onCell) {
     showDepths(visible) {
       flood.visible = visible
       select(null)
-      preset(visible,visible)
+      preset(visible)
     },
     applyLayers(settings) {
       const hidingBuildings = groups.Buildings.visible && !settings.Buildings.visible
@@ -223,7 +225,12 @@ export function createScene(canvas,onSelect,onCell) {
       if (hidingBuildings) select(null)
       draw()
     },
-    reset() { stop(); controls.reset(); draw() },
+    reset() {
+      if (flood.visible && selected===null) return preset(true)
+      stop()
+      controls.reset()
+      draw()
+    },
     zoom(factor) {
       stop()
       camera.zoom = T.MathUtils.clamp(camera.zoom*factor,controls.minZoom,controls.maxZoom)

@@ -56,6 +56,7 @@ select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:
 .depth-key div { display:flex; align-items:center; gap:8px }
 .depth-tools button { flex:1; padding:6px; font-size:12px; font-weight:600; background:#eff5f6; border-radius:6px }
 .depth-tools:has(.cell-history) { gap:4px }
+.depth-tools:has(.cell-history) button[aria-expanded] { flex-basis:auto; flex-grow:0 }
 .depth-tools button[aria-haspopup] { flex:0 0 auto; color:#135b9b }
 .cell-history { width:min(340px,94%); max-width:96%; padding:16px; border:0; border-radius:14px; color:inherit }
 .cell-history::backdrop { background:#102d3780 }
@@ -72,6 +73,9 @@ select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:
 .comparison .cell-inspector output { font-size:12px; white-space:nowrap }
 .comparison :is(th,td) { padding:5px 3px }
 .comparison thead, .comparison tfoot { color:#48635e; font-size:11px }
+.comparison tfoot b, .comparison tfoot span { white-space:nowrap }
+.comparison tfoot span { display:inline-block; margin-inline:3px }
+.comparison tbody td { font-weight:600 }
 .comparison .active { background:#eef7fc; color:#104b82 }
 .comparison tbody td:first-of-type { background:linear-gradient(to right,#168cd3 var(--share),#dfe9ed var(--share)) bottom / 100% 3px no-repeat }
 @container (min-width:620px) {
@@ -81,6 +85,13 @@ select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:
 @container (max-width:619px) {
   .depth-key:has(.comparison) { gap:3px; padding:8px }
   .comparison :is(th,td) { padding:3px }
+}
+@container (min-width:470px) and (max-width:619px) {
+  .depth-key:has(.comparison) { width:98%; grid-template-columns:1.2fr 1fr; column-gap:8px }
+  .comparison { grid-column:2; grid-row:1/5; align-self:center }
+  .depth-key:has(.comparison) small { grid-column:1/-1 }
+  .depth-key .bands { gap:4px; font-size:11px }
+  .scenario select { min-width:0 }
 }
 .bands { flex-wrap:wrap; justify-content:center; border-top:1px solid #dae6e8; padding-top:8px }
 .scenario select { flex:1; width:auto; margin:0; font-weight:600; padding:6px }
@@ -144,11 +155,4 @@ select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:
   .flood-view .views button { padding:9px 10px }
   .flood-view .depth-key { margin:2px 0; padding:5px 8px; gap:2px }
   #root:has(.flood-view) footer { display:none }
-  @container (max-width:619px) {
-    .depth-key:has(.comparison) { width:98%; grid-template-columns:1.2fr 1fr; column-gap:8px }
-    .comparison { grid-column:2; grid-row:1/5; align-self:center }
-    .depth-key:has(.comparison) small { grid-column:1/-1 }
-    .depth-key .bands { gap:4px; font-size:11px }
-    .scenario select { min-width:0 }
-  }
 }

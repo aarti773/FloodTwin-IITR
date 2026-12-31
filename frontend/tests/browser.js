@@ -59,6 +59,20 @@ try {
   await expect(reading).toHaveText('B − A -27 cm')
   await time.press('ArrowLeft')
   await expect(reading).toHaveText('B − A -10 cm')
+  await time.blur()
+  const focused = await snapshot()
+  await page.getByText('3D view',{exact:true}).click()
+  await page.waitForTimeout(550)
+  expect((await snapshot()).equals(focused)).toBe(false)
+  await page.getByText('Top view',{exact:true}).click()
+  await page.waitForTimeout(550)
+  expect((await snapshot()).equals(focused)).toBe(true)
+  await page.getByRole('button',{name:'Zoom out'}).click()
+  await page.getByRole('button',{name:'Reset view'}).click()
+  await page.waitForTimeout(550)
+  expect((await snapshot()).equals(focused)).toBe(true)
+  await expect(inspector).toHaveValue('12')
+  await expect(reading).toHaveText('B − A -10 cm')
   const history = page.getByRole('button',{name:'History'})
   await history.click()
   const dialog = page.getByRole('dialog')
@@ -175,7 +189,7 @@ try {
   await compare.click()
   await scenario.selectOption('1')
   await time.press('Home')
-  const sizes = [[710,510],[992,703],[375,700],[320,568],[820,390],[640,360],[768,520],[560,360]]
+  const sizes = [[710,510],[992,703],[375,700],[320,568],[820,390],[640,360],[768,520],[560,360],[790,650]]
   async function checkLayout() {
     await expect(table).toBeInViewport({ratio:1})
     await expect.poll(async () => canvas.evaluate(el => {
