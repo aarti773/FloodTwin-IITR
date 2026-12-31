@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { bands, cellText, changeBands, depthBand, differenceFrame, preview, compareDepths } from './depths.js'
 
@@ -8,12 +8,12 @@ const maps = [...preview.scenarios, {
   frames:a.frames.map((frame,i) => differenceFrame(frame,b.frames[i]))
 }]
 
-function Comparison({step,scenario}) {
+function Comparison({step,scenario,children}) {
   const [a,b] = preview.scenarios.map(s => s.frames[step].depths)
   const {stats,wetAreaChange} = compareDepths(a,b,preview.cellM)
   const total = preview.cells.length * preview.cellM ** 2
   return <table className="comparison">
-    <caption>Depth comparison · {preview.scenarios[0].frames[step].minute} min</caption>
+    <caption><span className="sr-only">Depth comparison · {preview.scenarios[0].frames[step].minute} min</span>{children}</caption>
     <thead><tr><th scope="col">Example</th><th scope="col">Wet area</th><th scope="col">Max depth</th></tr></thead>
     <tbody>{stats.map(({wetArea,maxCm,coverage},i) =>
       <tr key={preview.scenarios[i].id} className={scenario===i ? 'active' : ''}>
@@ -28,7 +28,58 @@ function Comparison({step,scenario}) {
   </table>
 }
 
-export default function Playback({scene, inspecting}) {
+const cellOptions = preview.cells.map((_,i) => {
+  const row = Math.floor(i/preview.columns)
+  const col = i%preview.columns
+  return {index:(preview.rows-1-row)*preview.columns+col, label:String.fromCharCode(65+col)+(row+1)}
+})
+
+function CellInspector({cell,setCell,frame,compact}) {
+  const value = frame.depths[cell]
+  return <div className="cell-inspector">
+    <select aria-label="Inspect flood cell" value={cell ?? ''}
+      onChange={e => setCell(e.target.value==='' ? null : Number(e.target.value))}>
+      <option value="">Inspect cell</option>
+      {cellOptions.map(({index,label}) => <option key={index} value={index}>Cell {label}</option>)}
+    </select>
+    {cell===null ? <span>{compact ? '5 m grid' : 'Tap a 5 m grid cell'}</span> : <>
+      <output>{value===null ? 'No data' :
+        (frame.difference ? 'B − A' : 'Depth')+' '+cellText(value,frame.difference)+' cm'}</output>
+      <button aria-label="Clear flood cell" onClick={() => setCell(null)}>×</button>
+    </>}
+  </div>
+}
+
+function CellHistory({cell,step,pause}) {
+  const dialog = useRef(null)
+  const {label} = cellOptions.find(option => option.index===cell)
+  return <>
+    <button aria-haspopup="dialog" onClick={() => {
+      pause()
+      dialog.current.showModal()
+    }}>History</button>
+    <dialog ref={dialog} className="cell-history" aria-labelledby="history-title"
+      onKeyDown={e => { if (e.key==='Escape') e.stopPropagation() }}>
+      <h2 id="history-title">Cell {label} · Depth history</h2>
+      <table>
+        <caption>Synthetic depths in centimetres</caption>
+        <thead><tr><th scope="col">Time</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
+        <tbody>{a.frames.map(({minute},i) =>
+          <tr key={minute} aria-current={i===step ? 'time' : undefined}>
+            <th scope="row">{minute} min</th>
+            {maps.map(({id,frames}) => {
+              const {depths,difference} = frames[i]
+              return <td key={id}>{depths[cell]===null ? 'No data' : cellText(depths[cell],difference)}</td>
+            })}
+          </tr>
+        )}</tbody>
+      </table>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+  </>
+}
+
+export default function Playback({scene, inspecting,cell,setCell}) {
   const [scenario,setScenario] = useState(0)
   const [step,setStep] = useState(preview.scenarios[0].frames.length-1)
   const [playing,setPlaying] = useState(false)
@@ -40,8 +91,8 @@ export default function Playback({scene, inspecting}) {
   const end = step===frames.length-1
 
   useEffect(() => {
-    scene.showFrame(frame,numbers)
-  },[scene,frame,numbers])
+    scene.showFrame(frame,numbers,cell)
+  },[scene,frame,numbers,cell])
 
   useEffect(() => {
     if (!playing) return
@@ -55,6 +106,7 @@ export default function Playback({scene, inspecting}) {
 
   if (inspecting) return null
   const Icon = playing ? Pause : end ? RotateCcw : Play
+  const inspector = <CellInspector cell={cell} setCell={setCell} frame={frame} compact={compare}/>
   return <section className="depth-key" aria-label="Synthetic depth playback">
     <div className="scenario">
       <select aria-label="Flood scenario" value={scenario} onChange={e => {
@@ -80,6 +132,7 @@ export default function Playback({scene, inspecting}) {
     <div className="depth-tools">
       <button aria-pressed={numbers} onClick={() => setNumbers(!numbers)}>Cell values</button>
       <button aria-expanded={compare} onClick={() => setCompare(!compare)}>Compare A &amp; B</button>
+      {cell!==null && <CellHistory cell={cell} step={step} pause={() => setPlaying(false)}/>}
     </div>
     {numbers && <table className="sr-only">
       <caption>{name} at {frame.minute} minutes. Depth in centimetres, north to south, west to east.</caption>
@@ -90,11 +143,11 @@ export default function Playback({scene, inspecting}) {
         )}</tr>
       })}</tbody>
     </table>}
-    {compare && <Comparison step={step} scenario={scenario}/>}
+    {compare && <Comparison step={step} scenario={scenario}>{inspector}</Comparison>}
     <div className="bands"><b>cm</b>{[...legend,depthBand(null)].map(band =>
       <span key={band.label}><i style={{background:band.color}}/>{band.label}</span>
     )}</div>
-    {!compare && <span>5 m cells · Dash or outside grid = no data</span>}
+    {!compare && inspector}
     <small>{preview.label}</small>
   </section>
 }

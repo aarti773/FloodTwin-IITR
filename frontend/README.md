@@ -30,6 +30,10 @@ Open the local URL printed by Vite. If 3D rendering is unavailable, check browse
 | A | 525 m² | 35 cm | 775 m² |
 | B | 350 m² | 19 cm | 775 m² |
 
+Tap a grid cell or use **Inspect cell** to follow its reading during playback. Columns A–H run west to east and rows 1–4 run north to south. At 30 minutes, E3 reads 35 cm in A and 8 cm in B, a difference of −27 cm. Press Escape to clear the selection.
+
+Choose **History** for the selected cell to pause playback and compare A, B and their difference at every available time. The highlighted row marks the current frame. Close the table to return to the same cell.
+
 The comparison uses only cells with readings in both examples. Each cell with positive depth contributes 25 m² to wet area. The bars use the full 800 m² patch as their denominator. At 30 minutes, B has 175 m² less wet area than A across the 775 m² with shared readings. Neither example represents a specific drainage intervention.
 
 Drag to orbit, right-drag to pan and scroll to zoom. On touchscreens, use one finger to orbit, two to pan and pinch to zoom. With the canvas focused, use arrow keys to pan. Tab reaches the camera buttons and layer controls. **Cell values** also exposes the readings as a table to screen readers.

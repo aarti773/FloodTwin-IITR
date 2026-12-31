@@ -3,7 +3,7 @@ import { elevation } from '../fixture.js'
 import { cellText, depthBand } from './depths.js'
 
 // Reuse one texture throughout playback. North is at the top.
-export function paintGrid(texture,{columns,rows},frame,numbers=false) {
+export function paintGrid(texture,{columns,rows},frame,numbers=false,cell=null) {
   const canvas = texture.image
   const size = 96
   if (canvas.width!==columns*size) canvas.width = columns*size
@@ -20,6 +20,14 @@ export function paintGrid(texture,{columns,rows},frame,numbers=false) {
     ctx.globalAlpha = numbers || value===null ? 1 : value===0 ? 0.22 : 0.83
     ctx.fillRect(x,y,size,size)
     ctx.globalAlpha = 1
+    if (i===cell) {
+      ctx.lineWidth = 12
+      ctx.strokeStyle = '#152f40'
+      ctx.strokeRect(x+6,y+6,size-12,size-12)
+      ctx.lineWidth = 6
+      ctx.strokeStyle = '#ffda52'
+      ctx.strokeRect(x+6,y+6,size-12,size-12)
+    }
     if (!numbers && value!==null) return
     ctx.strokeStyle = '#ffffffaa'
     ctx.lineWidth = 2

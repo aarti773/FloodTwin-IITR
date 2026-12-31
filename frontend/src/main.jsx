@@ -23,8 +23,10 @@ function App() {
   const scene = useRef(null)
   const [status,setStatus] = useState('loading')
   const [selected,setSelected] = useState(null)
+  const [cell,setCell] = useState(null)
   const [showDepths,setShowDepths] = useState(false)
   function toggleDepths() {
+    setCell(null)
     scene.current.showDepths(!showDepths)
     setShowDepths(!showDepths)
   }
@@ -62,7 +64,10 @@ function App() {
     element.addEventListener('webglcontextlost',lost)
     import('./scene.js').then(({createScene}) => {
       if (!active) return
-      scene.current = createScene(canvas.current,setSelected)
+      scene.current = createScene(canvas.current,id => {
+        if (id!==null) setCell(null)
+        setSelected(id)
+      },setCell)
       setStatus('ready')
     }).catch(error => {
       console.error(error)
@@ -83,6 +88,7 @@ function App() {
     <main onKeyDown={e => {
       if (e.key!=='Escape') return
       if (selected!==null) clearSelection()
+      else if (cell!==null) setCell(null)
       else if (open) closeLayers()
     }}>
       <aside aria-label="Scene layers" className={open ? 'expanded' : ''}>
@@ -136,7 +142,7 @@ function App() {
           <button onClick={() => scene.current.preset(true)}>Top view</button>
           <button aria-pressed={showDepths} onClick={toggleDepths}>Flood depth</button>
         </div>}
-        {ready && showDepths && <Playback scene={scene.current} inspecting={selected!==null}/>}
+        {ready && showDepths && <Playback scene={scene.current} inspecting={selected!==null} cell={cell} setCell={setCell}/>}
         {ready && selected!==null && <div className="details" aria-live="polite">
           <b>Building {selected+1} · Synthetic</b>
           <span>Footprint {blocks[selected][2]} × {blocks[selected][3]} m · Walls {blocks[selected][4]} m</span>

@@ -69,7 +69,7 @@ function populate(scene) {
   return groups
 }
 
-export function createScene(canvas,onSelect) {
+export function createScene(canvas,onSelect,onCell) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   renderer.shadowMap.enabled = true
@@ -128,14 +128,25 @@ export function createScene(canvas,onSelect) {
     tap = e.isPrimary && e.button===0 ? e : null
   },options)
   canvas.addEventListener('pointerup',e => {
-    if (tap?.pointerId!==e.pointerId || !groups.Buildings.visible) return
+    if (tap?.pointerId!==e.pointerId) return
     if (Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>5) return
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(
       2*(e.clientX-rect.left)/rect.width-1,
       1-2*(e.clientY-rect.top)/rect.height
     ),camera)
-    const hit = ray.intersectObjects(groups.Buildings.children)[0]
+    const hit = groups.Buildings.visible && ray.intersectObjects(groups.Buildings.children)[0]
+    if (flood.visible) {
+      const cell = ray.intersectObject(flood)[0]
+      if (cell && (!hit || !flood.material.depthTest || cell.distance<hit.distance)) {
+        const col = Math.min(preview.columns-1,Math.floor(cell.uv.x*preview.columns))
+        const row = Math.min(preview.rows-1,Math.floor(cell.uv.y*preview.rows))
+        select(null)
+        onCell(row*preview.columns+col)
+        return
+      }
+      onCell(null)
+    }
     select(hit ? hit.object.userData.ids[hit.instanceId] : null)
   },options)
 
@@ -177,8 +188,8 @@ export function createScene(canvas,onSelect) {
   observer.observe(canvas)
   return {
     select, preset,
-    showFrame(frame,numbers) {
-      paintGrid(flood.material.map,preview,frame,numbers)
+    showFrame(frame,numbers,cell) {
+      paintGrid(flood.material.map,preview,frame,numbers,cell)
       draw()
     },
     showDepths(visible) {
