@@ -17,9 +17,40 @@ export const bands = [
   { label:'>20', color:'#163b93', max:Infinity }
 ]
 
-export function depthBand(value) {
+export const changeBands = [
+  {label:'Shallower',color:'#00695c'},
+  {label:'Same',color:'#f6f4eb'},
+  {label:'Deeper',color:'#a33c0e'}
+]
+
+export function differenceFrame(a,b) {
+  return {
+    minute:a.minute,
+    difference:true,
+    depths:a.depths.map((d,i) => d===null || b.depths[i]===null ? null : b.depths[i]-d)
+  }
+}
+
+export function cellText(value,difference) {
+  if (value===null) return '—'
+  const cm = Math.round(value*100)
+  return difference && cm>0 ? '+'+cm : String(cm)
+}
+
+export function depthBand(value,difference=false) {
   if (value===null) return {label:'No data',color:'#697483'}
+  if (difference) return changeBands[Math.sign(value)+1]
   return bands.find(band => value<=band.max)
+}
+
+export function compareDepths(a,b,cellM) {
+  const shared = (values,other) => summarizeDepths(values.filter((_,i) => other[i] != null),cellM)
+  const first = shared(a,b)
+  const second = shared(b,a)
+  return {
+    stats: [first,second],
+    wetAreaChange: first.coverage ? second.wetArea-first.wetArea : null
+  }
 }
 
 export function summarizeDepths(depths,cellM) {

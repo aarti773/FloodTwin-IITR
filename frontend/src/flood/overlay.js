@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { elevation } from '../fixture.js'
-import { depthBand } from './depths.js'
+import { cellText, depthBand } from './depths.js'
 
 // Reuse one texture throughout playback. North is at the top.
 export function paintGrid(texture,{columns,rows},frame,numbers=false) {
@@ -16,7 +16,7 @@ export function paintGrid(texture,{columns,rows},frame,numbers=false) {
   frame.depths.forEach((value,i) => {
     const x = i%columns*size
     const y = (rows-1-Math.floor(i/columns))*size
-    ctx.fillStyle = depthBand(value).color
+    ctx.fillStyle = depthBand(value,frame.difference).color
     ctx.globalAlpha = numbers || value===null ? 1 : value===0 ? 0.22 : 0.83
     ctx.fillRect(x,y,size,size)
     ctx.globalAlpha = 1
@@ -24,8 +24,9 @@ export function paintGrid(texture,{columns,rows},frame,numbers=false) {
     ctx.strokeStyle = '#ffffffaa'
     ctx.lineWidth = 2
     ctx.strokeRect(x,y,size,size)
-    ctx.fillStyle = value===null || value>0.1 ? '#ffffff' : '#103552'
-    ctx.fillText(value===null ? '—' : String(Math.round(value*100)),x+size/2,y+size/2)
+    const dark = frame.difference ? value!==0 : value>0.1
+    ctx.fillStyle = value===null || dark ? '#ffffff' : '#103552'
+    ctx.fillText(cellText(value,frame.difference),x+size/2,y+size/2)
   })
   ctx.strokeStyle = '#ffffffdd'
   ctx.lineWidth = 5

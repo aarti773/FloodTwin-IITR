@@ -22,14 +22,15 @@ Open the local URL printed by Vite. If 3D rendering is unavailable, check browse
 2. Select **Building 4** from **Inspect a building**. Its centre is 138 m east and 147 m north of the southwest corner. The ground elevation is 7 m above the synthetic datum. Press Escape to clear the selection.
 3. Choose **Flood depth**, then **Cell values**. Each square covers 5 × 5 m. Zero means dry. A dash indicates a missing value. Areas outside the grid have no readings.
 4. Choose **Compare A & B** and **Replay**. The timeline advances from 0 to 15 to 30 minutes at 1.5 seconds per step. Pause or use the slider to inspect a frame. Switching examples preserves the selected minute.
-5. At 30 minutes, check the comparison against the table below. Choose **Flood depth** again to return to the opening view.
+5. Select **Depth difference (B − A)** from the scenario menu. Teal cells are shallower in B and orange cells are deeper. With **Cell values** on, zero means equal depths, even when both cells are wet. A dash means either reading is missing.
+6. At 30 minutes, check the comparison against the table below. Choose **Flood depth** again to return to the opening view.
 
 | Synthetic example | Wet area | Maximum depth | Area with readings |
 | --- | ---: | ---: | ---: |
 | A | 525 m² | 35 cm | 775 m² |
 | B | 350 m² | 19 cm | 775 m² |
 
-Wet area counts cells with positive depth at the selected time. Each contributes 25 m². The bars use the full 800 m² patch as their denominator. Both summaries exclude the same missing cell. Neither example represents a specific drainage intervention.
+The comparison uses only cells with readings in both examples. Each cell with positive depth contributes 25 m² to wet area. The bars use the full 800 m² patch as their denominator. At 30 minutes, B has 175 m² less wet area than A across the 775 m² with shared readings. Neither example represents a specific drainage intervention.
 
 Drag to orbit, right-drag to pan and scroll to zoom. On touchscreens, use one finger to orbit, two to pan and pinch to zoom. With the canvas focused, use arrow keys to pan. Tab reaches the camera buttons and layer controls. **Cell values** also exposes the readings as a table to screen readers.
 

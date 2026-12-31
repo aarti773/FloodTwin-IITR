@@ -2,7 +2,29 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import examples from '../src/flood/examples.json' with { type: 'json' }
 import { loadExamples } from '../src/flood/loadExamples.js'
-import { depthBand, preview, summarizeDepths } from '../src/flood/depths.js'
+import { cellText, compareDepths, depthBand, differenceFrame, preview, summarizeDepths } from '../src/flood/depths.js'
+
+test('B minus A distinguishes equal wet depths from missing readings on either map', () => {
+  const frame = differenceFrame(
+    {minute:15,depths:[0.2,0.1,0.2,null,0]},
+    {minute:15,depths:[0.1,0.2,0.2,0,null]})
+  assert.equal(frame.minute,15)
+  assert.deepEqual(frame.depths.map(d => cellText(d,frame.difference)),['-10','+10','0','—','—'])
+  assert.deepEqual(frame.depths.map(d => depthBand(d,frame.difference).label),
+    ['Shallower','Deeper','Same','No data','No data'])
+})
+
+test('comparison excludes unpaired readings from both areas and maxima', () => {
+  const a = [0,0.2,null,0.9]
+  const b = [0.1,0.1,0.8,null]
+  assert.deepEqual(compareDepths(a,b,5), {
+    stats: [{coverage:50,wetArea:25,maxCm:20},{coverage:50,wetArea:50,maxCm:10}],
+    wetAreaChange:25
+  })
+  assert.equal(compareDepths(b,a,5).wetAreaChange,-25)
+  assert.equal(compareDepths([null,0],[0,null],5).wetAreaChange,null)
+  assert.equal(compareDepths([0],[0],5).wetAreaChange,0)
+})
 
 test('area and maximum use known samples only, including dry ground', () => {
   assert.deepEqual(summarizeDepths([null,0,0.02,0.35],5),{coverage:75,wetArea:50,maxCm:35})

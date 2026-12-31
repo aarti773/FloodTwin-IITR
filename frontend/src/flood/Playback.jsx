@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
-import { bands, depthBand, preview, summarizeDepths } from './depths.js'
+import { bands, cellText, changeBands, depthBand, differenceFrame, preview, compareDepths } from './depths.js'
+
+const [a,b] = preview.scenarios
+const maps = [...preview.scenarios, {
+  id:'difference', name:'Depth difference (B − A)',
+  frames:a.frames.map((frame,i) => differenceFrame(frame,b.frames[i]))
+}]
 
 function Comparison({step,scenario}) {
-  const stats = preview.scenarios.map(s => summarizeDepths(s.frames[step].depths,preview.cellM))
+  const [a,b] = preview.scenarios.map(s => s.frames[step].depths)
+  const {stats,wetAreaChange} = compareDepths(a,b,preview.cellM)
   const total = preview.cells.length * preview.cellM ** 2
   return <table className="comparison">
     <caption>Depth comparison · {preview.scenarios[0].frames[step].minute} min</caption>
@@ -15,8 +22,9 @@ function Comparison({step,scenario}) {
         <td>{coverage ? maxCm+' cm' : '—'}</td>
       </tr>
     )}</tbody>
-    <tfoot><tr><td colSpan="3">Known area (m²) · {stats.map((s,i) =>
-      preview.scenarios[i].name.slice(-1)+' '+s.coverage+'/'+total).join(' · ')}</td></tr></tfoot>
+    <tfoot><tr><td colSpan="3">{wetAreaChange === null ? 'No shared readings' :
+      <>Wet area (B − A) <b>{wetAreaChange > 0 && '+'}{wetAreaChange} m²</b>
+        {' · '}Shared {stats[0].coverage}/{total} m²</>}</td></tr></tfoot>
   </table>
 }
 
@@ -26,8 +34,9 @@ export default function Playback({scene, inspecting}) {
   const [playing,setPlaying] = useState(false)
   const [numbers,setNumbers] = useState(false)
   const [compare,setCompare] = useState(false)
-  const {frames} = preview.scenarios[scenario]
+  const {frames,name} = maps[scenario]
   const frame = frames[step]
+  const legend = frame.difference ? changeBands : bands
   const end = step===frames.length-1
 
   useEffect(() => {
@@ -52,7 +61,7 @@ export default function Playback({scene, inspecting}) {
         setPlaying(false)
         setScenario(Number(e.target.value))
       }}>
-        {preview.scenarios.map(({id,name},i) => <option key={id} value={i}>{name}</option>)}
+        {maps.map(({id,name},i) => <option key={id} value={i}>{name}</option>)}
       </select>
       <output>{frame.minute} min</output>
     </div>
@@ -73,16 +82,16 @@ export default function Playback({scene, inspecting}) {
       <button aria-expanded={compare} onClick={() => setCompare(!compare)}>Compare A &amp; B</button>
     </div>
     {numbers && <table className="sr-only">
-      <caption>{preview.scenarios[scenario].name} at {frame.minute} minutes. Depth in centimetres, north to south, west to east.</caption>
+      <caption>{name} at {frame.minute} minutes. Depth in centimetres, north to south, west to east.</caption>
       <tbody>{Array.from({length:preview.rows},(_,row) => {
         const start = (preview.rows-1-row)*preview.columns
         return <tr key={row}>{frame.depths.slice(start,start+preview.columns).map((d,col) =>
-          <td key={col}>{d===null ? 'No data' : Math.round(d*100)}</td>
+          <td key={col}>{d===null ? 'No data' : cellText(d,frame.difference)}</td>
         )}</tr>
       })}</tbody>
     </table>}
     {compare && <Comparison step={step} scenario={scenario}/>}
-    <div className="bands"><b>cm</b>{[...bands,depthBand(null)].map(band =>
+    <div className="bands"><b>cm</b>{[...legend,depthBand(null)].map(band =>
       <span key={band.label}><i style={{background:band.color}}/>{band.label}</span>
     )}</div>
     {!compare && <span>5 m cells · Dash or outside grid = no data</span>}
