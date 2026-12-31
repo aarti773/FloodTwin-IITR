@@ -31,10 +31,18 @@ export function differenceFrame(a,b) {
   }
 }
 
+const centimetres = new Intl.NumberFormat('en',{maximumFractionDigits:1,useGrouping:false})
+
+export function formatCm(cm,difference=false) {
+  if (cm===null) return '—'
+  if (cm===0) return '0'
+  const sign = cm<0 ? '-' : difference ? '+' : ''
+  const magnitude = centimetres.format(Math.abs(cm))
+  return sign + (magnitude==='0' ? '<0.1' : magnitude)
+}
+
 export function cellText(value,difference) {
-  if (value===null) return '—'
-  const cm = Math.round(value*100)
-  return difference && cm>0 ? '+'+cm : String(cm)
+  return formatCm(value===null ? null : value*100,difference)
 }
 
 export function depthBand(value,difference=false) {
@@ -59,6 +67,6 @@ export function summarizeDepths(depths,cellM) {
   return {
     coverage: known.length * area,
     wetArea: known.length ? known.filter(d => d>0).length * area : null,
-    maxCm: known.length ? Math.round(Math.max(...known)*100) : null
+    maxCm: known.length ? Math.max(...known)*100 : null
   }
 }

@@ -20,13 +20,15 @@ export function loadExamples(data, site) {
       minutes.some((t,i) => !Number.isFinite(t) || t < 0 || (i > 0 && t <= minutes[i-1]))) {
     throw new Error('Expected increasing elapsed minutes')
   }
-  if (!Array.isArray(scenarios) || !scenarios.length) throw new Error('Missing scenarios')
-  const ids = new Set()
-  const series = scenarios.map(({id,name,frames}) => {
-    if (typeof id !== 'string' || !id.trim() || ids.has(id) || typeof name !== 'string' || !name.trim()) {
-      throw new Error('Expected unique scenario IDs and display names')
+  if (!Array.isArray(scenarios) || scenarios.length!==2) throw new Error('Expected two synthetic examples')
+  // The map and history always report B minus A, regardless of file order.
+  const series = ['A','B'].map(side => {
+    const id = 'example-' + side.toLowerCase()
+    const example = scenarios.find(s => s?.id===id)
+    if (example?.name!=='Synthetic example ' + side) {
+      throw new Error('Expected a unique, correctly labelled synthetic example ' + side)
     }
-    ids.add(id)
+    const {name,frames} = example
     if (!Array.isArray(frames) || frames.length !== minutes.length) {
       throw new Error('Frame count mismatch for ' + id)
     }

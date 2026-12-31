@@ -34,7 +34,7 @@ export function paintGrid(texture,{columns,rows},frame,numbers=false,cell=null) 
     ctx.strokeRect(x,y,size,size)
     const dark = frame.difference ? value!==0 : value>0.1
     ctx.fillStyle = value===null || dark ? '#ffffff' : '#103552'
-    ctx.fillText(cellText(value,frame.difference),x+size/2,y+size/2)
+    ctx.fillText(cellText(value,frame.difference),x+size/2,y+size/2,size-26)
   })
   ctx.strokeStyle = '#ffffffdd'
   ctx.lineWidth = 5

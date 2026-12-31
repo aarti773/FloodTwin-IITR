@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw } from 'lucide-react'
-import { bands, cellText, changeBands, depthBand, differenceFrame, preview, compareDepths } from './depths.js'
+import { bands, cellText, changeBands, depthBand, differenceFrame, formatCm, preview, compareDepths } from './depths.js'
 
 const [a,b] = preview.scenarios
 const maps = [...preview.scenarios, {
@@ -19,7 +19,7 @@ function Comparison({step,scenario,children}) {
       <tr key={preview.scenarios[i].id} className={scenario===i ? 'active' : ''}>
         <th scope="row">{preview.scenarios[i].name.replace('Synthetic example ','')}{scenario===i && ' · Map'}</th>
         <td style={{'--share':100*wetArea/total+'%'}}>{coverage ? wetArea+' m²' : '—'}</td>
-        <td>{coverage ? maxCm+' cm' : '—'}</td>
+        <td>{coverage ? formatCm(maxCm)+' cm' : '—'}</td>
       </tr>
     )}</tbody>
     <tfoot><tr><td colSpan="3">{wetAreaChange === null ? 'No shared readings' :

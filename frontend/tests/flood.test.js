@@ -4,6 +4,17 @@ import examples from '../src/flood/examples.json' with { type: 'json' }
 import { loadExamples } from '../src/flood/loadExamples.js'
 import { cellText, compareDepths, depthBand, differenceFrame, preview, summarizeDepths } from '../src/flood/depths.js'
 
+test('small readings stay distinct from dry cells and unchanged depths', () => {
+  assert.equal(cellText(0.003,false),'0.3')
+  assert.equal(cellText(0.0002,false),'<0.1')
+  assert.equal(cellText(0,true),'0')
+  assert.equal(cellText(0.0002,true),'+<0.1')
+  assert.equal(cellText(-0.0002,true),'-<0.1')
+  assert.equal(cellText(-0.005,true),'-0.5')
+  assert.equal(cellText(0.105,true),'+10.5')
+  assert.equal(summarizeDepths([null,0,0.003],5).maxCm,0.3)
+})
+
 test('B minus A distinguishes equal wet depths from missing readings on either map', () => {
   const frame = differenceFrame(
     {minute:15,depths:[0.2,0.1,0.2,null,0]},
@@ -69,6 +80,21 @@ test('loading is repeatable, preserves units and distinguishes missing data from
   }
   assert.equal(result.scenarios[0].frames[2].depths[12],0.35)
   assert.equal(result.scenarios[1].frames[2].depths[12],0.08)
+})
+
+test('B minus A keeps its sign when the fixture lists B first', () => {
+  const reversed = structuredClone(examples)
+  reversed.scenarios.reverse()
+  const {scenarios:[a,b]} = loadExamples(reversed,site)
+  assert.equal(cellText(differenceFrame(a.frames[2],b.frames[2]).depths[12],true),'-27')
+  assert.equal(reversed.scenarios[0].id,'example-b')
+})
+
+test('comparison requires exactly one correctly labelled example per side', () => {
+  const [a,b] = examples.scenarios
+  for (const scenarios of [[a],[a,b,a],[a,{...b,id:'unknown'}],[a,{...b,name:a.name}]]) {
+    assert.throws(() => loadExamples({...examples,scenarios},site),/example/i)
+  }
 })
 
 test('rejects misaligned grids and unsupported sources or units', () => {
