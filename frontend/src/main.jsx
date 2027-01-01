@@ -22,6 +22,7 @@ function App() {
   const canvas = useRef(null)
   const scene = useRef(null)
   const [status,setStatus] = useState('loading')
+  const [attempt,setAttempt] = useState(0)
   const [selected,setSelected] = useState(null)
   const [cell,setCell] = useState(null)
   const [showDepths,setShowDepths] = useState(false)
@@ -60,15 +61,21 @@ function App() {
   useEffect(() => {
     let active = true
     const element = canvas.current
-    const lost = () => setStatus('error')
+    const lost = event => {
+      event.preventDefault()
+      setStatus('lost')
+    }
+    const restored = () => setStatus('ready')
     element.addEventListener('webglcontextlost',lost)
     import('./scene.js').then(({createScene}) => {
       if (!active) return
-      scene.current = createScene(canvas.current,id => {
+      scene.current = createScene(element,id => {
         if (id!==null) setCell(null)
         setSelected(id)
       },setCell)
+      element.addEventListener('webglcontextrestored',restored)
       setStatus('ready')
+      if (attempt>0) element.focus()
     }).catch(error => {
       console.error(error)
       if (active) setStatus('error')
@@ -76,9 +83,11 @@ function App() {
     return () => {
       active = false
       element.removeEventListener('webglcontextlost',lost)
+      element.removeEventListener('webglcontextrestored',restored)
       scene.current?.dispose()
+      scene.current = null
     }
-  }, [])
+  }, [attempt])
 
   return <>
     <header>
@@ -135,14 +144,14 @@ function App() {
         </section>}
       </aside>
       <article className={showDepths ? 'flood-view' : ''}>
-        <canvas tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Arrow keys pan. Escape clears selection or closes layers."/>
+        <canvas key={attempt} tabIndex={0} ref={canvas} aria-label="Synthetic 3D scene. Arrow keys pan. Escape clears selection or closes layers."/>
         {ready && !showDepths && count===0 && <button className="empty" onClick={() => applyLayers(defaults)}>Show all layers</button>}
         {ready && <div className="views">
           <button onClick={() => scene.current.preset(false)}>3D view</button>
           <button onClick={() => scene.current.preset(true)}>Top view</button>
           <button aria-pressed={showDepths} onClick={toggleDepths}>Flood depth</button>
         </div>}
-        {ready && showDepths && <Playback scene={scene.current} inspecting={selected!==null} cell={cell} setCell={setCell}/>}
+        {showDepths && <Playback scene={scene.current} inspecting={!ready || selected!==null} cell={cell} setCell={setCell}/>}
         {ready && selected!==null && <div className="details" aria-live="polite">
           <b>Building {selected+1} · Synthetic</b>
           <span>Footprint {blocks[selected][2]} × {blocks[selected][3]} m · Walls {blocks[selected][4]} m</span>
@@ -152,7 +161,13 @@ function App() {
           <button aria-label="Clear selection" onClick={clearSelection}>×</button>
         </div>}
         {status !== 'ready' && <div role="status">{status === 'loading' ? 'Loading scene…' :
-          '3D view unavailable. Enable WebGL 2 or try another browser, then reload.'}</div>}
+          status === 'lost' ? '3D view unavailable. Waiting for graphics to recover. Reload if this persists.' :
+          <>3D view unavailable. Check that WebGL 2 is enabled.
+            <button onClick={() => {
+              setStatus('loading')
+              setAttempt(n => n+1)
+            }}>Retry 3D view</button>
+          </>}</div>}
         <nav aria-label="Camera">
           {actions.map(([name,Icon,run]) =>
             <button key={name} title={name} aria-label={name} disabled={status !== 'ready'}

@@ -123,6 +123,10 @@ export function createScene(canvas,onSelect,onCell) {
   }
   const listeners = new AbortController()
   const options = {signal:listeners.signal}
+  canvas.addEventListener('webglcontextrestored',() => {
+    renderer.shadowMap.needsUpdate = true
+    draw()
+  },options)
   let tap
   canvas.addEventListener('pointerdown',e => {
     tap = e.isPrimary && e.button===0 ? e : null

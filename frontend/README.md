@@ -14,7 +14,9 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite. If 3D rendering is unavailable, check browser hardware acceleration and WebGL 2 support, then reload. Use Ctrl+C to stop the server.
+Open the local URL printed by Vite. If the scene fails to start, choose **Retry 3D view**. If it still fails, check browser hardware acceleration and WebGL 2 support, then reload. Use Ctrl+C to stop the server.
+
+If the browser temporarily loses its WebGL context, playback pauses. When graphics recover, the viewer redraws the same frame with the selected cell and scenario. Press **Play** to continue.
 
 ## Demo walkthrough
 

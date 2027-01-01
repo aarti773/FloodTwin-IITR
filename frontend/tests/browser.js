@@ -242,9 +242,45 @@ try {
   await expect(page.getByRole('button',{name:'Scene layers'})).toBeFocused()
   await expect(terrain).toHaveCount(0)
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375)
-  await canvas.evaluate(el => el.dispatchEvent(new Event('webglcontextlost')))
+  await flood.click()
+  await scenario.selectOption('2')
+  await inspector.selectOption({label:'Cell E3'})
+  await time.press('ArrowLeft')
+  await time.blur()
+  const beforeLoss = await snapshot()
+  const extension = await canvas.evaluateHandle(el => el.getContext('webgl2').getExtension('WEBGL_lose_context'))
+  await extension.evaluate(ext => ext.loseContext())
   await expect(page.getByRole('status')).toContainText('3D view unavailable')
+  await expect(action('Zoom in')).toBeDisabled()
+  await extension.evaluate(ext => ext.restoreContext())
+  await expect(action('Zoom in')).toBeEnabled()
+  await expect(scenario).toHaveValue('2')
+  await expect(time).toHaveValue('1')
+  await expect(inspector).toHaveValue('12')
+  await expect(reading).toHaveText('B − A -10 cm')
+  await expect.poll(async () => (await snapshot()).equals(beforeLoss)).toBe(true)
   expect(errors).toEqual([])
+  const retryPage = await browser.newPage({viewport:{width:375,height:740}})
+  await retryPage.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    let failedCanvas
+    HTMLCanvasElement.prototype.getContext = function(type,...args) {
+      if (type==='webgl2') {
+        failedCanvas ??= this
+        if (this===failedCanvas) return null
+      }
+      return getContext.call(this,type,...args)
+    }
+  })
+  await retryPage.goto(server.resolvedUrls.local[0])
+  const retry = retryPage.getByRole('button',{name:'Retry 3D view'})
+  await expect(retry).toBeInViewport()
+  await expect(retryPage.getByRole('button',{name:'Zoom in'})).toBeDisabled()
+  await retry.click()
+  await expect(retryPage.locator('canvas')).toBeFocused()
+  await retryPage.getByRole('button',{name:'Flood depth'}).click()
+  await expect(retryPage.getByLabel('Elapsed time')).toHaveValue('2')
+  await retryPage.close()
   console.log('Production viewer checks passed in Edge',browser.version())
 } finally {
   await browser.close()

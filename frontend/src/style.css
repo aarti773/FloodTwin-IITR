@@ -43,6 +43,7 @@ input:focus-visible { outline-offset: 2px }
 p, footer { margin: 0; color: #45635e; font-size: 13px; line-height: 1.55 }
 nav { position: absolute; top: 50%; right: -42px; transform: translateY(-50%); padding: 4px; max-height: 95%; overflow: auto }
 [role=status] { position: absolute; top: 45%; left: 10%; width: 80%; text-align: center }
+[role=status] button { margin:12px auto; background:#135b9b; color:white; font-weight:600 }
 footer { justify-content: center; padding: 12px; text-align: center }
 select { width:100%; padding:9px; margin-bottom:12px; color:inherit; background:white; border:1px solid #aac7bf; border-radius:8px }
 .views, .details { position:absolute; left:50%; transform:translateX(-50%); background:white; border:1px solid #ceded9; border-radius:12px; box-shadow:0 4px 16px #14393614; white-space:nowrap }
